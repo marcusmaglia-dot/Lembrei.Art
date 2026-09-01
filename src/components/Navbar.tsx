@@ -1,5 +1,5 @@
 import React from 'react';
-import { BookMarked, HardDriveDownload, SlidersHorizontal, ShoppingBag, Sparkles, Globe, LogOut, LayoutDashboard, Ticket, Settings, BellRing } from 'lucide-react';
+import { BookMarked, HardDriveDownload, SlidersHorizontal, ShoppingBag, Sparkles, Globe, LogOut, LayoutDashboard, Ticket, Settings, BellRing, MessageSquare } from 'lucide-react';
 import { UserRole } from '../types';
 
 interface NavbarProps {
@@ -73,16 +73,6 @@ export const Navbar: React.FC<NavbarProps> = ({
             </button>
 
             <button
-              onClick={() => onSelectAbaAdmin('regras')}
-              className={`px-3 py-1 rounded text-xs font-bold flex items-center gap-1.5 transition-colors ${
-                abaAdminAtiva === 'regras' ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:text-white'
-              }`}
-            >
-              <SlidersHorizontal className="w-3.5 h-3.5" />
-              <span>Regras & Preços</span>
-            </button>
-
-            <button
               onClick={() => onSelectAbaAdmin('cupons')}
               className={`px-3 py-1 rounded text-xs font-bold flex items-center gap-1.5 transition-colors ${
                 abaAdminAtiva === 'cupons' ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:text-white'
@@ -90,6 +80,16 @@ export const Navbar: React.FC<NavbarProps> = ({
             >
               <Ticket className="w-3.5 h-3.5" />
               <span>Cupons</span>
+            </button>
+
+            <button
+              onClick={() => onSelectAbaAdmin('mensagens')}
+              className={`px-3 py-1 rounded text-xs font-bold flex items-center gap-1.5 transition-colors ${
+                abaAdminAtiva === 'mensagens' ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:text-white'
+              }`}
+            >
+              <MessageSquare className="w-3.5 h-3.5" />
+              <span>Mensagens</span>
             </button>
 
             {userRole === 'ADMIN' || userRole === 'SUPER USER' ? (
@@ -135,8 +135,8 @@ export const Navbar: React.FC<NavbarProps> = ({
             </div>
           )}
 
-          {/* Upsell Opportunity Counter - Hidden for CLIENTE */}
-          {!isCliente && qtdOportunidadesUpsell > 0 && (
+          {/* Upsell Opportunity Counter - Hidden for CLIENTE and USER */}
+          {!isCliente && userRole !== 'USER' && qtdOportunidadesUpsell > 0 && (
             <div className="hidden md:flex items-center gap-1.5 px-2.5 py-1 rounded bg-indigo-950/80 border border-indigo-700/50 text-indigo-300 text-xs font-semibold">
               <Sparkles className="w-3.5 h-3.5 text-indigo-400 animate-pulse" />
               <span>{qtdOportunidadesUpsell} dicas de upsell</span>
@@ -169,8 +169,8 @@ export const Navbar: React.FC<NavbarProps> = ({
             </button>
           )}
 
-          {/* Cart / Checkout Trigger */}
-          {qtdItensCarrinho > 0 && (
+          {/* Cart / Checkout Trigger - Oculto para USER conforme restrição de interface */}
+          {userRole !== 'USER' && qtdItensCarrinho > 0 && (
             <button
               id="btn-nav-carrinho"
               onClick={onAbrirCheckout}
@@ -184,15 +184,8 @@ export const Navbar: React.FC<NavbarProps> = ({
             </button>
           )}
 
-          {/* Auth Login / Logout Button */}
-          {isCliente ? (
-            <button
-              onClick={onLoginClick}
-              className="text-xs font-bold text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 px-3 py-1.5 rounded border border-slate-700 transition-colors"
-            >
-              Área Restrita
-            </button>
-          ) : (
+          {/* Auth Login / Logout Button - Botão de Área Restrita removido das telas públicas de cliente */}
+          {!isCliente && (
             <div className="flex items-center gap-2">
               <span className="hidden sm:inline-block px-2 py-0.5 bg-indigo-950 text-indigo-300 text-[10px] font-bold rounded border border-indigo-700 uppercase">
                 {userRole}

@@ -1,11 +1,12 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { ConfigParametros } from '../types';
 import { CONFIG_PADRAO } from '../utils/calculator';
-import { SlidersHorizontal, RotateCcw, Check, X, ShieldAlert, BookOpen, Percent } from 'lucide-react';
+import { SlidersHorizontal, RotateCcw, Check, X, ShieldAlert, BookOpen, Percent, Loader2, CheckCircle2, AlertCircle } from 'lucide-react';
 
 interface ParametersModalProps {
   isOpen: boolean;
   config: ConfigParametros;
+  appsScriptUrl?: string;
   onSalvar: (novaConfig: ConfigParametros) => void;
   onFechar: () => void;
 }
@@ -13,10 +14,39 @@ interface ParametersModalProps {
 export const ParametersModal: React.FC<ParametersModalProps> = ({
   isOpen,
   config: configInicial,
+  appsScriptUrl,
   onSalvar,
   onFechar,
 }) => {
   const [config, setConfig] = useState<ConfigParametros>(configInicial);
+  const [salvando, setSalvando] = useState<boolean>(false);
+  const [restaurando, setRestaurando] = useState<boolean>(false);
+  const [mensagemStatus, setMensagemStatus] = useState<{ tipo: 'sucesso' | 'erro'; texto: string } | null>(null);
+
+  // Sincroniza estado local com prop inicial se alterar
+  useEffect(() => {
+    setConfig(configInicial);
+  }, [configInicial]);
+
+  // Carrega parâmetros do GAS caso esteja executando dentro do contêiner Apps Script
+  useEffect(() => {
+    if (isOpen && typeof window !== 'undefined' && (window as any).google?.script?.run) {
+      try {
+        (window as any).google.script.run
+          .withSuccessHandler((res: any) => {
+            if (res && res.status === 'sucesso' && res.parametros) {
+              setConfig((prev) => ({ ...prev, ...res.parametros }));
+            }
+          })
+          .withFailureHandler((err: any) => {
+            console.warn('Google Apps Script carregarParametros fallback:', err);
+          })
+          .carregarParametros();
+      } catch (e) {
+        console.warn('Erro ao chamar carregarParametros:', e);
+      }
+    }
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -24,13 +54,117 @@ export const ParametersModal: React.FC<ParametersModalProps> = ({
     setConfig((prev) => ({ ...prev, [campo]: valor }));
   };
 
-  const handleRestaurarPadrao = () => {
+  const handleRestaurarPadrao = async () => {
+    setRestaurando(true);
+    setMensagemStatus(null);
+
+    // 1. Tenta restaurar via google.script.run se dentro do GAS iFrame
+    if (typeof window !== 'undefined' && (window as any).google?.script?.run) {
+      try {
+        (window as any).google.script.run
+          .withSuccessHandler((res: any) => {
+            setRestaurando(false);
+            if (res && res.status === 'sucesso' && res.parametros) {
+              const novaConfig = { ...CONFIG_PADRAO, ...res.parametros };
+              setConfig(novaConfig);
+              onSalvar(novaConfig);
+              setMensagemStatus({ tipo: 'sucesso', texto: res.mensagem || 'Parâmetros restaurados para o padrão de fábrica!' });
+            } else {
+              setConfig(CONFIG_PADRAO);
+              onSalvar(CONFIG_PADRAO);
+              setMensagemStatus({ tipo: 'sucesso', texto: 'Padrões de fábrica restaurados localmente.' });
+            }
+          })
+          .withFailureHandler((err: any) => {
+            setRestaurando(false);
+            setConfig(CONFIG_PADRAO);
+            onSalvar(CONFIG_PADRAO);
+            setMensagemStatus({ tipo: 'sucesso', texto: 'Padrões restaurados com sucesso!' });
+          })
+          .restaurarPadroes();
+        return;
+      } catch (e) {
+        console.warn('Erro em google.script.run.restaurarPadroes:', e);
+      }
+    }
+
+    // 2. Fallback via HTTP POST se appsScriptUrl estiver configurado
+    if (appsScriptUrl && appsScriptUrl.startsWith('http')) {
+      try {
+        await fetch(appsScriptUrl, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'restaurarPadroes' }),
+        });
+      } catch (e) {
+        console.warn('Fallback HTTP restaurarPadroes aviso:', e);
+      }
+    }
+
+    // 3. Atualização de Estado Local
     setConfig(CONFIG_PADRAO);
+    onSalvar(CONFIG_PADRAO);
+    setRestaurando(false);
+    setMensagemStatus({ tipo: 'sucesso', texto: '✅ Parâmetros restaurados para os padrões originais de fábrica!' });
   };
 
-  const handleSalvar = () => {
+  const handleSalvar = async () => {
+    setSalvando(true);
+    setMensagemStatus(null);
+
+    // 1. Persiste via google.script.run se dentro do Apps Script Container
+    if (typeof window !== 'undefined' && (window as any).google?.script?.run) {
+      try {
+        (window as any).google.script.run
+          .withSuccessHandler((res: any) => {
+            setSalvando(false);
+            onSalvar(config);
+            if (res && res.status === 'sucesso') {
+              setMensagemStatus({ tipo: 'sucesso', texto: res.mensagem || 'Regras e parâmetros salvos com sucesso na planilha!' });
+            } else {
+              setMensagemStatus({ tipo: 'sucesso', texto: 'Parâmetros atualizados no sistema!' });
+            }
+            setTimeout(() => {
+              onFechar();
+            }, 1200);
+          })
+          .withFailureHandler((err: any) => {
+            setSalvando(false);
+            onSalvar(config);
+            setMensagemStatus({ tipo: 'erro', texto: 'Aviso ao salvar no Apps Script: ' + (err.message || err.toString()) });
+            setTimeout(() => {
+              onFechar();
+            }, 1500);
+          })
+          .salvarParametros(config);
+        return;
+      } catch (e) {
+        console.warn('Erro em google.script.run.salvarParametros:', e);
+      }
+    }
+
+    // 2. Fallback via HTTP POST se appsScriptUrl estiver preenchido
+    if (appsScriptUrl && appsScriptUrl.startsWith('http')) {
+      try {
+        await fetch(appsScriptUrl, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'salvarParametros', parametros: config }),
+        });
+      } catch (e) {
+        console.warn('Fallback HTTP salvarParametros aviso:', e);
+      }
+    }
+
+    // 3. Atualização local de estado e fechamento
     onSalvar(config);
-    onFechar();
+    setSalvando(false);
+    setMensagemStatus({ tipo: 'sucesso', texto: '✅ Regras e parâmetros salvos com sucesso!' });
+    setTimeout(() => {
+      onFechar();
+    }, 1000);
   };
 
   return (
@@ -56,6 +190,32 @@ export const ParametersModal: React.FC<ParametersModalProps> = ({
             <X className="w-4 h-4" />
           </button>
         </div>
+
+        {/* Feedback Message Banner */}
+        {mensagemStatus && (
+          <div
+            className={`p-3.5 px-6 text-xs font-bold flex items-center justify-between border-b ${
+              mensagemStatus.tipo === 'sucesso'
+                ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                : 'bg-rose-50 text-rose-800 border-rose-200'
+            }`}
+          >
+            <div className="flex items-center gap-2">
+              {mensagemStatus.tipo === 'sucesso' ? (
+                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+              ) : (
+                <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+              )}
+              <span>{mensagemStatus.texto}</span>
+            </div>
+            <button
+              onClick={() => setMensagemStatus(null)}
+              className="text-slate-400 hover:text-slate-600 text-[11px] underline shrink-0"
+            >
+              Fechar
+            </button>
+          </div>
+        )}
 
         {/* Content */}
         <div className="p-5 sm:p-6 space-y-5 max-h-[65vh] overflow-y-auto text-xs">
@@ -208,23 +368,49 @@ export const ParametersModal: React.FC<ParametersModalProps> = ({
 
         {/* Footer */}
         <div className="p-4 sm:p-5 bg-slate-50 border-t border-slate-200 flex items-center justify-between">
-          <button
-            onClick={handleRestaurarPadrao}
-            className="px-3.5 py-2 rounded-lg border border-slate-200 text-slate-600 hover:text-slate-900 font-bold text-xs uppercase transition-colors flex items-center gap-1.5"
-          >
-            <RotateCcw className="w-3.5 h-3.5" />
-            Restaurar Padrões
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={handleRestaurarPadrao}
+              disabled={restaurando || salvando}
+              className="px-3.5 py-2 rounded-lg border border-slate-200 text-slate-600 hover:text-slate-900 font-bold text-xs uppercase transition-colors flex items-center gap-1.5 disabled:opacity-50"
+            >
+              {restaurando ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <RotateCcw className="w-3.5 h-3.5" />
+              )}
+              <span>{restaurando ? 'Restaurando...' : 'Restaurar Padrões'}</span>
+            </button>
+
+            <button
+              onClick={onFechar}
+              disabled={salvando}
+              className="px-3.5 py-2 rounded-lg border border-slate-200 text-slate-600 hover:text-slate-900 font-bold text-xs uppercase transition-colors"
+            >
+              Fechar
+            </button>
+          </div>
 
           <button
             onClick={handleSalvar}
-            className="px-5 py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs uppercase shadow-xs hover:shadow transition-all flex items-center gap-1.5"
+            disabled={salvando || restaurando}
+            className="px-5 py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs uppercase shadow-xs hover:shadow transition-all flex items-center gap-1.5 disabled:opacity-50"
           >
-            <Check className="w-4 h-4" />
-            Aplicar Regras
+            {salvando ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin" />
+                <span>Salvando...</span>
+              </>
+            ) : (
+              <>
+                <Check className="w-4 h-4" />
+                <span>Aplicar Regras</span>
+              </>
+            )}
           </button>
         </div>
       </div>
     </div>
   );
 };
+

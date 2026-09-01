@@ -8,6 +8,7 @@ import {
   Coupon,
   KanbanStage,
   EvolutionNotificationRule,
+  DynamicDiscountMessage,
 } from './types';
 import { CONFIG_PADRAO, calcularLivroCompleto, gerarOportunidadesUpsell } from './utils/calculator';
 import { Navbar } from './components/Navbar';
@@ -22,6 +23,7 @@ import { SettingsPage } from './components/SettingsPage';
 import { CouponsPage } from './components/CouponsPage';
 import { DashboardKanban } from './components/DashboardKanban';
 import { NotificationConfigPage } from './components/NotificationConfigPage';
+import { DynamicDiscountModal } from './components/DynamicDiscountModal';
 
 import {
   PlusCircle,
@@ -105,6 +107,16 @@ export default function App() {
     { id: 'stg-15', nome: 'Token Desconto', ordem: 15 },
   ]);
 
+  // Dynamic Discount Messages State
+  const [mensagensDinamicas, setMensagensDinamicas] = useState<DynamicDiscountMessage[]>([
+    {
+      id: 'MSG-001',
+      titulo: 'Desconto Combo 2 Tamanhos',
+      mensagem: 'Leve o mesmo livro nos dois tamanhos (Fine.Art e Pocket) e ganhe 15% de desconto no Pocket!',
+      ativo: true,
+    },
+  ]);
+
   // Evolution Notification Rules
   const [regrasNotificacao, setRegrasNotificacao] = useState<EvolutionNotificationRule[]>([]);
 
@@ -135,16 +147,21 @@ export default function App() {
   const [alerta, setAlerta] = useState<string | null>(null);
   const [pedidoConcluido, setPedidoConcluido] = useState<PedidoConfirmado | null>(null);
 
-  // URL Params Check
+  // URL Params Check: Caminho paralelo de acesso dedicado para administradores e usuários (?access=admin ou ?access=restricted)
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const sub = params.get('subdomain');
     const isInstall = params.get('install');
+    const accessMode = params.get('access');
+
     if (sub) {
       setSubdominio(sub);
     }
     if (isInstall === 'true' && userRole === 'SUPER USER') {
       setModalInstaladorAberto(true);
+    }
+    if (accessMode === 'admin' || accessMode === 'restricted' || accessMode === 'user') {
+      setModalLoginAberto(true);
     }
   }, [userRole]);
 
@@ -262,6 +279,52 @@ export default function App() {
     setModalCuradoriaAberto(true);
   };
 
+  const handleEmailInseridoParaCarrinho = (emailDigitado: string) => {
+    if (!emailDigitado || !emailDigitado.includes('@') || emailDigitado.trim().length < 5) return;
+    const emailClean = emailDigitado.trim().toLowerCase();
+
+    setPedidosRegistrados((prev) => {
+      const existe = prev.find((p) => p.email.toLowerCase() === emailClean);
+      if (existe) return prev;
+
+      const orderTemp: PedidoConfirmado = {
+        orderID: `CARRINHO-${Date.now().toString().slice(-6)}`,
+        timestamp: new Date().toISOString(),
+        email: emailClean,
+        nome: 'Cliente em Potencial',
+        endereco: 'Em preenchimento',
+        valorTotalGeral: valorTotalCarrinhoComDesconto,
+        valorTotalCuradoria: valorTotalCuradoriaCalculado,
+        qtdLivrosComCuradoria: curadoriaLivroIds.length,
+        cupomAplicado: cupomAplicado?.nome,
+        valorDescontoCupom: valorDescontoCupom,
+        etapaKanban: 'Carrinho',
+        livros: (livrosNoCarrinho.length > 0 ? livrosNoCarrinho : livros).map((l) => {
+          const c = calcularLivroCompleto(l.paginas, l.copiasFine, l.copiasPocket, config);
+          return {
+            id: l.id,
+            artista: l.artista || 'Não informado',
+            livro: l.livro || 'Não informado',
+            paginas: l.paginas,
+            copiasFine: l.copiasFine,
+            copiasPocket: l.copiasPocket,
+            subtotal: c.valorTotalLivro,
+            temCuradoria: curadoriaLivroIds.includes(l.id),
+            valorCuradoria: 0,
+            descVolFine: '',
+            numCapFine: 0,
+            artCountFine: 0,
+            descVolPocket: '',
+            numCapPocket: 0,
+            artCountPocket: 0,
+          };
+        }),
+      };
+
+      return [orderTemp, ...prev];
+    });
+  };
+
   const handleConfirmarCuradoria = (selecionadosIds: number[], totalCuradoria: number) => {
     setCuradoriaLivroIds(selecionadosIds);
     setValorTotalCuradoriaCalculado(totalCuradoria);
@@ -272,10 +335,15 @@ export default function App() {
   const handlePedidoConcluido = (dados: PedidoConfirmado) => {
     const pedidoComEtapa: PedidoConfirmado = {
       ...dados,
-      etapaKanban: 'Pedido confirmado$$',
+      etapaKanban: 'Orçamento',
     };
 
-    setPedidosRegistrados((prev) => [pedidoComEtapa, ...prev]);
+    setPedidosRegistrados((prev) => {
+      // Se já existia uma entrada temporária de carrinho para esse email, substitui pelo pedido oficial em Orçamento
+      const filtrado = prev.filter((p) => p.email.toLowerCase() !== dados.email.toLowerCase() || p.etapaKanban !== 'Carrinho');
+      return [pedidoComEtapa, ...filtrado];
+    });
+
     setModalCheckoutAberto(false);
     setPedidoConcluido(pedidoComEtapa);
   };
@@ -519,13 +587,15 @@ export default function App() {
                     </div>
                   )}
 
-                  {/* Barra Estática Unificada de Desconto (Exibindo 1 opção por vez limpa) */}
+                  {/* Barra Dinâmica de Desconto Customizável (Integrada com mensagens dinâmicas) */}
                   <div className="mt-2 p-3 bg-slate-900 text-white rounded-xl flex items-center justify-between gap-3 text-xs shadow-inner">
                     <div className="flex items-center gap-2 font-medium">
                       <Percent className="w-4 h-4 text-emerald-400 shrink-0" />
                       <span>
                         {cupomAplicado
                           ? `Desconto Ativo: Cupom ${cupomAplicado.nome} (-R$ ${valorDescontoCupom.toFixed(2)})`
+                          : mensagensDinamicas.find((m) => m.ativo)
+                          ? `${mensagensDinamicas.find((m) => m.ativo)?.titulo}: ${mensagensDinamicas.find((m) => m.ativo)?.mensagem}`
                           : oportunidadesUpsell.length > 0
                           ? `Oportunidade de Desconto: ${oportunidadesUpsell[0].titulo}`
                           : 'Adicione itens para liberar os melhores descontos do lote.'}
@@ -608,6 +678,7 @@ export default function App() {
                 <ParametersModal
                   isOpen={true}
                   config={config}
+                  appsScriptUrl={appsScriptUrl}
                   onSalvar={(novaConfig) => setConfig(novaConfig)}
                   onFechar={() => {}}
                 />
@@ -620,6 +691,20 @@ export default function App() {
                 cupons={cuponsDB}
                 onAdicionarCupom={(novo) => setCuponsDB((prev) => [novo, ...prev])}
                 onRemoverCupom={(id) => setCuponsDB((prev) => prev.filter((c) => c.id !== id))}
+              />
+            )}
+
+            {abaAdminAtiva === 'mensagens' && (
+              <DynamicDiscountModal
+                userRole={userRole}
+                mensagens={mensagensDinamicas}
+                onAdicionarMensagem={(msg) => setMensagensDinamicas((prev) => [msg, ...prev])}
+                onRemoverMensagem={(id) => setMensagensDinamicas((prev) => prev.filter((m) => m.id !== id))}
+                onToggleStatusMensagem={(id) =>
+                  setMensagensDinamicas((prev) =>
+                    prev.map((m) => (m.id === id ? { ...m, ativo: !m.ativo } : m))
+                  )
+                }
               />
             )}
 
@@ -697,6 +782,9 @@ export default function App() {
         config={config}
         subdominio={subdominio}
         appsScriptUrl={appsScriptUrl}
+        cupomAplicado={cupomAplicado?.nome}
+        valorDescontoCupom={valorDescontoCupom}
+        onEmailChange={handleEmailInseridoParaCarrinho}
         onFechar={() => setModalCheckoutAberto(false)}
         onPedidoConcluido={handlePedidoConcluido}
       />
@@ -712,8 +800,17 @@ export default function App() {
         onFechar={() => setModalInstaladorAberto(false)}
       />
 
+      <ParametersModal
+        isOpen={modalParametrosAberto}
+        config={config}
+        appsScriptUrl={appsScriptUrl}
+        onSalvar={(novaConfig) => setConfig(novaConfig)}
+        onFechar={() => setModalParametrosAberto(false)}
+      />
+
       <LoginModal
         isOpen={modalLoginAberto}
+        usuariosSistema={usuariosSistema}
         onFechar={() => setModalLoginAberto(false)}
         onLoginSucesso={(role, email) => {
           setUserRole(role);

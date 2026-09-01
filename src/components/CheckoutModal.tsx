@@ -10,6 +10,9 @@ interface CheckoutModalProps {
   config: ConfigParametros;
   subdominio: string;
   appsScriptUrl: string;
+  cupomAplicado?: string;
+  valorDescontoCupom?: number;
+  onEmailChange?: (email: string) => void;
   onFechar: () => void;
   onPedidoConcluido: (dados: PedidoConfirmado) => void;
 }
@@ -21,6 +24,9 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
   config,
   subdominio,
   appsScriptUrl,
+  cupomAplicado,
+  valorDescontoCupom = 0,
+  onEmailChange,
   onFechar,
   onPedidoConcluido,
 }) => {
@@ -32,9 +38,11 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
 
   if (!isOpen) return null;
 
-  const valorUnitarioCuradoria = config.valor_curadoria_por_livro || 150;
+  const valorPrimeiraCuradoria = config.valor_curadoria_por_livro || 150;
+  const percDescontoProgressivo = (config.desconto_progressivo_curadoria || 10) / 100;
+  const valorDemaisCuradorias = valorPrimeiraCuradoria * (1 - percDescontoProgressivo);
   const qtdCuradoria = curadoriaLivroIds.length;
-  const totalCuradoria = qtdCuradoria * valorUnitarioCuradoria;
+  const totalCuradoria = qtdCuradoria > 0 ? valorPrimeiraCuradoria + (qtdCuradoria - 1) * valorDemaisCuradorias : 0;
 
   // Compute total of books
   let totalLivros = 0;
@@ -42,15 +50,18 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
     const calc = calcularLivroCompleto(item.paginas, item.copiasFine, item.copiasPocket, config);
     totalLivros += calc.valorTotalLivro;
     const temCuradoria = curadoriaLivroIds.includes(item.id);
+    const indexSelecao = curadoriaLivroIds.indexOf(item.id);
+    const valorCuradoriaItem = indexSelecao === 0 ? valorPrimeiraCuradoria : indexSelecao > 0 ? valorDemaisCuradorias : 0;
     return {
       item,
       calc,
       temCuradoria,
-      valorCuradoria: temCuradoria ? valorUnitarioCuradoria : 0,
+      valorCuradoria: valorCuradoriaItem,
     };
   });
 
-  const totalGeral = totalLivros + totalCuradoria;
+  const subtotalSemCupom = totalLivros + totalCuradoria;
+  const totalGeral = Math.max(0, subtotalSemCupom - valorDescontoCupom);
 
   const podeEnviar =
     email.trim().length > 3 &&
@@ -77,6 +88,8 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
       valorTotalGeral: totalGeral,
       valorTotalCuradoria: totalCuradoria,
       qtdLivrosComCuradoria: qtdCuradoria,
+      cupomAplicado,
+      valorDescontoCupom,
       livros: livrosCalculados.map(({ item, calc, temCuradoria, valorCuradoria }) => ({
         id: item.id,
         artista: item.artista,
@@ -163,7 +176,12 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                   className="w-full pl-9 pr-3.5 py-2 bg-slate-50 border border-slate-300 rounded-lg text-slate-900 font-medium text-sm focus:bg-white focus:border-indigo-600 focus:ring-1 focus:ring-indigo-200 outline-none transition-all"
                   placeholder="seuemail@exemplo.com.br"
                   value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    if (onEmailChange) {
+                      onEmailChange(e.target.value);
+                    }
+                  }}
                 />
               </div>
             </div>
@@ -260,6 +278,12 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                   Curadoria Artística ({qtdCuradoria} {qtdCuradoria === 1 ? 'item' : 'itens'})
                 </span>
                 <span className="font-mono font-bold">+ R$ {totalCuradoria.toFixed(2)}</span>
+              </div>
+            )}
+            {valorDescontoCupom > 0 && (
+              <div className="flex justify-between text-emerald-400 font-semibold">
+                <span>Cupom de Desconto ({cupomAplicado})</span>
+                <span className="font-mono">- R$ {valorDescontoCupom.toFixed(2)}</span>
               </div>
             )}
             <div className="pt-2 border-t border-slate-800 flex justify-between text-base sm:text-lg font-bold">

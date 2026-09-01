@@ -4,11 +4,12 @@ import { UserRole } from '../types';
 
 interface LoginModalProps {
   isOpen: boolean;
+  usuariosSistema?: UserAccount[];
   onFechar: () => void;
   onLoginSucesso: (role: UserRole, email: string) => void;
 }
 
-export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onFechar, onLoginSucesso }) => {
+export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, usuariosSistema = [], onFechar, onLoginSucesso }) => {
   const [email, setEmail] = useState('');
   const [senha, setSenha] = useState('');
   const [erro, setErro] = useState('');
@@ -21,23 +22,38 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onFechar, onLogi
 
     const emailTrim = email.trim().toLowerCase();
 
+    // 1. Verifica contas padrão de sistema
     if (emailTrim === 'super@artdb.com' && senha === 'admin123') {
       onLoginSucesso('SUPER USER', emailTrim);
       onFechar();
+      return;
     } else if (emailTrim === 'admin@artdb.com' && senha === 'admin123') {
       onLoginSucesso('ADMIN', emailTrim);
       onFechar();
+      return;
     } else if (emailTrim === 'user@artdb.com' && senha === 'user123') {
       onLoginSucesso('USER', emailTrim);
       onFechar();
-    } else if (emailTrim.includes('admin')) {
+      return;
+    }
+
+    // 2. Verifica se a conta Google foi cadastrada pelo Administrador em usuariosSistema
+    const usuarioCadastrado = usuariosSistema.find((u) => u.email.toLowerCase() === emailTrim);
+    if (usuarioCadastrado) {
+      onLoginSucesso(usuarioCadastrado.role, usuarioCadastrado.email);
+      onFechar();
+      return;
+    }
+
+    // 3. Fallback de correspondência por sub-string de perfil
+    if (emailTrim.includes('admin')) {
       onLoginSucesso('ADMIN', emailTrim);
       onFechar();
     } else if (emailTrim.includes('user')) {
       onLoginSucesso('USER', emailTrim);
       onFechar();
     } else {
-      setErro('Credenciais inválidas. Dica: use super@artdb.com, admin@artdb.com ou user@artdb.com com senha admin123');
+      setErro('Acesso não autorizado. Solicite o cadastro da sua conta Google ao Administrador.');
     }
   };
 

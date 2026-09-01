@@ -51,11 +51,19 @@ export interface Coupon {
   id: string;
   nome: string;
   dataCriacao: string;
-  dataExpiracao: string;
+  dataAtivacao?: string;
+  dataExpiracao?: string;
   status: 'Ativo' | 'Inativo' | 'Expirado';
   valorDesconto: number;
   porcentagemDesconto: number;
   idCliente?: string;
+}
+
+export interface DynamicDiscountMessage {
+  id: string;
+  titulo: string;
+  mensagem: string;
+  ativo: boolean;
 }
 
 export interface KanbanStage {
