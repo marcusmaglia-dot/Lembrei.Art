@@ -35,6 +35,41 @@ export interface ConfigParametros {
 
   // Curadoria
   valor_curadoria_por_livro: number;
+  desconto_progressivo_curadoria: number; // Porcentagem de desconto progressivo para curadorias extras
+}
+
+export type UserRole = 'SUPER USER' | 'ADMIN' | 'USER' | 'CLIENTE';
+
+export interface UserAccount {
+  id: string;
+  nome: string;
+  email: string;
+  role: 'ADMIN' | 'USER';
+}
+
+export interface Coupon {
+  id: string;
+  nome: string;
+  dataCriacao: string;
+  dataExpiracao: string;
+  status: 'Ativo' | 'Inativo' | 'Expirado';
+  valorDesconto: number;
+  porcentagemDesconto: number;
+  idCliente?: string;
+}
+
+export interface KanbanStage {
+  id: string;
+  nome: string;
+  ordem: number;
+}
+
+export interface EvolutionNotificationRule {
+  stageId: string;
+  stageNome: string;
+  notifyAdmin: boolean;
+  notifyUser: boolean;
+  notifyCliente: boolean;
 }
 
 export interface LivroItem {
@@ -93,6 +128,8 @@ export interface PedidoPayload {
   valorTotalGeral: number;
   valorTotalCuradoria: number;
   qtdLivrosComCuradoria: number;
+  cupomAplicado?: string;
+  valorDescontoCupom?: number;
   livros: {
     id: number;
     artista: string;
@@ -115,4 +152,6 @@ export interface PedidoPayload {
 export interface PedidoConfirmado extends PedidoPayload {
   orderID: string;
   timestamp: string;
+  etapaKanban?: string;
 }
+

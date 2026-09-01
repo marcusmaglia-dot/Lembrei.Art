@@ -224,21 +224,21 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                     <span className="font-mono">R$ {(calc.valorTotalLivro + valorCuradoria).toFixed(2)}</span>
                   </div>
 
-                  <div className="text-slate-600 space-y-0.5 text-[11px]">
+                  <div className="text-slate-600 space-y-1 text-[11px]">
                     {item.copiasFine > 0 && (
                       <div>
-                        • {item.copiasFine}x Fine.Art (30x30) — {calc.numVolumes} {calc.numVolumes === 1 ? 'vol' : 'vols'} ({calc.artCount} artes) = R$ {calc.subtotalFine.toFixed(2)}
+                        • {item.copiasFine} {item.copiasFine === 1 ? 'cópia' : 'cópias'} | Fine.Art (30x30) CAPA DURA | {calc.numVolumes} {calc.numVolumes === 1 ? 'vol' : 'vols'} com {calc.pagesPerVol} pag, e {calc.comCapitulos ? calc.numCapitulos : 0} cap cada | {calc.artCount} artes = R$ {calc.subtotalFine.toFixed(2)}
                       </div>
                     )}
                     {item.copiasPocket > 0 && (
                       <div>
-                        • {item.copiasPocket}x Pocket (21x21) — {calc.numVolumes} {calc.numVolumes === 1 ? 'vol' : 'vols'} ({calc.artCount} artes) = R$ {calc.subtotalPocket.toFixed(2)}
+                        • {item.copiasPocket} {item.copiasPocket === 1 ? 'cópia' : 'cópias'} | Pocket (21x21) CAPA DURA | {calc.numVolumes} {calc.numVolumes === 1 ? 'vol' : 'vols'} com {calc.pagesPerVol} pag, e {calc.comCapitulos ? calc.numCapitulos : 0} cap cada | {calc.artCount} artes = R$ {calc.subtotalPocket.toFixed(2)}
                       </div>
                     )}
                     {temCuradoria && (
-                      <div className="text-indigo-600 font-semibold flex items-center gap-1">
+                      <div className="text-indigo-600 font-semibold flex items-center gap-1 mt-1">
                         <Sparkles className="w-3 h-3" />
-                        Curadoria Especializada inclusa (+ R$ {valorCuradoria.toFixed(2)})
+                        Curadoria Especializada inclusa
                       </div>
                     )}
                   </div>

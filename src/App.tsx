@@ -1,5 +1,14 @@
 import React, { useState, useEffect } from 'react';
-import { LivroItem, ConfigParametros, PedidoConfirmado } from './types';
+import {
+  LivroItem,
+  ConfigParametros,
+  PedidoConfirmado,
+  UserRole,
+  UserAccount,
+  Coupon,
+  KanbanStage,
+  EvolutionNotificationRule,
+} from './types';
 import { CONFIG_PADRAO, calcularLivroCompleto, gerarOportunidadesUpsell } from './utils/calculator';
 import { Navbar } from './components/Navbar';
 import { BookCard } from './components/BookCard';
@@ -8,28 +17,101 @@ import { CuradoriaModal } from './components/CuradoriaModal';
 import { CheckoutModal } from './components/CheckoutModal';
 import { InstallerModal } from './components/InstallerModal';
 import { ParametersModal } from './components/ParametersModal';
+import { LoginModal } from './components/LoginModal';
+import { SettingsPage } from './components/SettingsPage';
+import { CouponsPage } from './components/CouponsPage';
+import { DashboardKanban } from './components/DashboardKanban';
+import { NotificationConfigPage } from './components/NotificationConfigPage';
+
 import {
   PlusCircle,
   ShoppingBag,
   AlertCircle,
   Sparkles,
   CheckCircle2,
-  HardDriveDownload,
   RotateCcw,
-  BookOpen,
   ArrowRight,
-  ShieldCheck,
-  Palette,
+  Ticket,
+  Percent,
 } from 'lucide-react';
 
 export default function App() {
-  // 1. Initial State from URL params or defaults
+  // 1. User & Access Level State (SUPER USER, ADMIN, USER, CLIENTE)
+  const [userRole, setUserRole] = useState<UserRole>('CLIENTE');
+  const [userEmail, setUserEmail] = useState<string>('');
+  const [modalLoginAberto, setModalLoginAberto] = useState<boolean>(false);
+  const [abaAdminAtiva, setAbaAdminAtiva] = useState<string>('dashboard');
+
+  // 2. Initial State & Configuration
   const [subdominio, setSubdominio] = useState<string>('calculadora.lembreiart.com.br');
   const [appsScriptUrl, setAppsScriptUrl] = useState<string>(
     'https://script.google.com/macros/s/AKfycbzCBvHl1HGGrEJFR8suR7MqCtdadQv9W0Qshs4vikde0PZqI2sIntz1cnRCqjDTs5gQPQ/exec'
   );
   const [config, setConfig] = useState<ConfigParametros>(CONFIG_PADRAO);
 
+  // Discount Coupons DB State
+  const [cupomInput, setCupomInput] = useState<string>('');
+  const [cupomAplicado, setCupomAplicado] = useState<Coupon | null>(null);
+  const [cupomMensagem, setCupomMensagem] = useState<{ tipo: 'sucesso' | 'erro'; texto: string } | null>(null);
+
+  const [cuponsDB, setCuponsDB] = useState<Coupon[]>([
+    {
+      id: 'CUP-001',
+      nome: 'BENVINDO10',
+      dataCriacao: '2026-01-01',
+      dataExpiracao: '2026-12-31',
+      status: 'Ativo',
+      valorDesconto: 0,
+      porcentagemDesconto: 10,
+    },
+    {
+      id: 'CUP-002',
+      nome: 'DESCONTO50',
+      dataCriacao: '2026-01-01',
+      dataExpiracao: '2026-12-31',
+      status: 'Ativo',
+      valorDesconto: 50,
+      porcentagemDesconto: 0,
+    },
+  ]);
+
+  // System Email Notification Accounts & System Users
+  const [emailsNotificacao, setEmailsNotificacao] = useState<string[]>([
+    'dono@lembreiart.com.br',
+    'pedidos@lembreiart.com.br',
+  ]);
+
+  const [usuariosSistema, setUsuariosSistema] = useState<UserAccount[]>([
+    { id: 'USR-001', nome: 'Administrador Principal', email: 'admin@artdb.com', role: 'ADMIN' },
+    { id: 'USR-002', nome: 'Atendente Operacional', email: 'user@artdb.com', role: 'USER' },
+  ]);
+
+  // Kanban Stages List
+  const [etapasKanban, setEtapasKanban] = useState<KanbanStage[]>([
+    { id: 'stg-1', nome: 'Carrinho', ordem: 1 },
+    { id: 'stg-2', nome: 'Orçamento', ordem: 2 },
+    { id: 'stg-3', nome: 'Pedido confirmado$$', ordem: 3 },
+    { id: 'stg-4', nome: 'Artes Recebidas', ordem: 4 },
+    { id: 'stg-5', nome: 'Curadoria', ordem: 5 },
+    { id: 'stg-6', nome: 'Artes Digitalizadas', ordem: 6 },
+    { id: 'stg-7', nome: 'Artes Tratadas', ordem: 7 },
+    { id: 'stg-8', nome: 'Livro Formatado', ordem: 8 },
+    { id: 'stg-9', nome: 'Arquivo enviado Produção', ordem: 9 },
+    { id: 'stg-10', nome: 'Em produção', ordem: 10 },
+    { id: 'stg-11', nome: 'Livro Despachado', ordem: 11 },
+    { id: 'stg-12', nome: 'Livro Entregue', ordem: 12 },
+    { id: 'stg-13', nome: 'Reclamação', ordem: 13 },
+    { id: 'stg-14', nome: 'Feed Back', ordem: 14 },
+    { id: 'stg-15', nome: 'Token Desconto', ordem: 15 },
+  ]);
+
+  // Evolution Notification Rules
+  const [regrasNotificacao, setRegrasNotificacao] = useState<EvolutionNotificationRule[]>([]);
+
+  // List of Orders / Registered Pedidos
+  const [pedidosRegistrados, setPedidosRegistrados] = useState<PedidoConfirmado[]>([]);
+
+  // Books workspace state
   const [livros, setLivros] = useState<LivroItem[]>([
     {
       id: 1,
@@ -42,17 +124,18 @@ export default function App() {
     },
   ]);
 
-  // Modals & Flow State
+  // Modals
   const [modalCuradoriaAberto, setModalCuradoriaAberto] = useState(false);
   const [modalCheckoutAberto, setModalCheckoutAberto] = useState(false);
   const [modalInstaladorAberto, setModalInstaladorAberto] = useState(false);
   const [modalParametrosAberto, setModalParametrosAberto] = useState(false);
 
   const [curadoriaLivroIds, setCuradoriaLivroIds] = useState<number[]>([]);
+  const [valorTotalCuradoriaCalculado, setValorTotalCuradoriaCalculado] = useState<number>(0);
   const [alerta, setAlerta] = useState<string | null>(null);
   const [pedidoConcluido, setPedidoConcluido] = useState<PedidoConfirmado | null>(null);
 
-  // Check URL parameters for installer mode and subdomain
+  // URL Params Check
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const sub = params.get('subdomain');
@@ -60,12 +143,12 @@ export default function App() {
     if (sub) {
       setSubdominio(sub);
     }
-    if (isInstall === 'true') {
+    if (isInstall === 'true' && userRole === 'SUPER USER') {
       setModalInstaladorAberto(true);
     }
-  }, []);
+  }, [userRole]);
 
-  // Update a book by index
+  // Handle Book Item Updates
   const handleAtualizarLivro = (index: number, campos: Partial<LivroItem>) => {
     setLivros((prev) => {
       const novos = [...prev];
@@ -74,7 +157,6 @@ export default function App() {
     });
   };
 
-  // Add a new book
   const handleAdicionarLivro = () => {
     setLivros((prev) => [
       ...prev,
@@ -93,13 +175,11 @@ export default function App() {
     }, 100);
   };
 
-  // Remove a book
   const handleRemoverLivro = (index: number) => {
     if (livros.length <= 1) return;
     setLivros((prev) => prev.filter((_, i) => i !== index));
   };
 
-  // Toggle cart status for a book
   const handleToggleCarrinho = (index: number) => {
     const livro = livros[index];
     const calc = calcularLivroCompleto(livro.paginas, livro.copiasFine, livro.copiasPocket, config);
@@ -116,17 +196,27 @@ export default function App() {
     setTimeout(() => setAlerta(null), 8000);
   };
 
-  // Books in cart
   const livrosNoCarrinho = livros.filter((l) => l.salvoNoCarrinho);
 
-  // Total cart calculation
-  let valorTotalCarrinho = 0;
+  // Calculation of Subtotal and Discounts
+  let valorTotalLivrosCarrinho = 0;
   livrosNoCarrinho.forEach((item) => {
     const calc = calcularLivroCompleto(item.paginas, item.copiasFine, item.copiasPocket, config);
-    valorTotalCarrinho += calc.valorTotalLivro;
+    valorTotalLivrosCarrinho += calc.valorTotalLivro;
   });
 
-  // Calculate Upsell Opportunities in real time
+  // Calculate Cupom Discount
+  let valorDescontoCupom = 0;
+  if (cupomAplicado) {
+    if (cupomAplicado.valorDesconto > 0) {
+      valorDescontoCupom = cupomAplicado.valorDesconto;
+    } else if (cupomAplicado.porcentagemDesconto > 0) {
+      valorDescontoCupom = (valorTotalLivrosCarrinho * cupomAplicado.porcentagemDesconto) / 100;
+    }
+  }
+
+  const valorTotalCarrinhoComDesconto = Math.max(0, valorTotalLivrosCarrinho - valorDescontoCupom);
+
   const oportunidadesUpsell = gerarOportunidadesUpsell(
     livros,
     config,
@@ -134,33 +224,62 @@ export default function App() {
     handleAdicionarLivro
   );
 
-  // Validate and Trigger Checkout Flow
+  // Apply Coupon Logic
+  const handleValidarAplicarCupom = () => {
+    if (!cupomInput.trim()) return;
+
+    const chaveUpper = cupomInput.trim().toUpperCase();
+    const cupomEncontrado = cuponsDB.find(
+      (c) => c.nome.toUpperCase() === chaveUpper && c.status === 'Ativo'
+    );
+
+    if (cupomEncontrado) {
+      setCupomAplicado(cupomEncontrado);
+      setCupomMensagem({ tipo: 'sucesso', texto: `Cupom "${cupomEncontrado.nome}" aplicado com sucesso!` });
+    } else {
+      setCupomMensagem({ tipo: 'erro', texto: 'Cupom inválido ou expirado.' });
+    }
+  };
+
+  const handleRemoverCupom = () => {
+    setCupomAplicado(null);
+    setCupomInput('');
+    setCupomMensagem(null);
+  };
+
   const iniciarCheckout = () => {
     if (livrosNoCarrinho.length === 0) {
       dispararAlerta('Seu carrinho está vazio. Adicione pelo menos um livro para prosseguir.');
       return;
     }
 
-    // Validate if artist and book name are filled for all items in cart
     const faltamDados = livrosNoCarrinho.some((l) => !l.artista.trim() || !l.livro.trim());
     if (faltamDados) {
       dispararAlerta('Por favor, preencha o Nome do Artista e o Nome do Livro / Ano de todos os itens do carrinho.');
       return;
     }
 
-    // Step 1: Open the Curadoria Popup
     setModalCuradoriaAberto(true);
   };
 
-  // When user confirms or skips curatorship in the popup
-  const handleConfirmarCuradoria = (selecionadosIds: number[]) => {
+  const handleConfirmarCuradoria = (selecionadosIds: number[], totalCuradoria: number) => {
     setCuradoriaLivroIds(selecionadosIds);
+    setValorTotalCuradoriaCalculado(totalCuradoria);
     setModalCuradoriaAberto(false);
-    // Step 2: Open Customer details checkout modal
     setModalCheckoutAberto(true);
   };
 
-  // Restart Calculator
+  const handlePedidoConcluido = (dados: PedidoConfirmado) => {
+    const pedidoComEtapa: PedidoConfirmado = {
+      ...dados,
+      etapaKanban: 'Pedido confirmado$$',
+    };
+
+    setPedidosRegistrados((prev) => [pedidoComEtapa, ...prev]);
+    setModalCheckoutAberto(false);
+    setPedidoConcluido(pedidoComEtapa);
+  };
+
   const reiniciarCalculadora = () => {
     setLivros([
       {
@@ -174,8 +293,32 @@ export default function App() {
       },
     ]);
     setCuradoriaLivroIds([]);
+    setValorTotalCuradoriaCalculado(0);
+    setCupomAplicado(null);
+    setCupomInput('');
+    setCupomMensagem(null);
     setPedidoConcluido(null);
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  // Kanban Stage Handlers
+  const handleMoverPedidoEtapa = (orderID: string, novaEtapaNome: string) => {
+    setPedidosRegistrados((prev) =>
+      prev.map((p) => (p.orderID === orderID ? { ...p, etapaKanban: novaEtapaNome } : p))
+    );
+  };
+
+  const handleAdicionarEtapaKanban = (nomeEtapa: string) => {
+    const novaEtapa: KanbanStage = {
+      id: `stg-${Date.now()}`,
+      nome: nomeEtapa,
+      ordem: etapasKanban.length + 1,
+    };
+    setEtapasKanban((prev) => [...prev, novaEtapa]);
+  };
+
+  const handleRemoverEtapaKanban = (etapaId: string) => {
+    setEtapasKanban((prev) => prev.filter((e) => e.id !== etapaId));
   };
 
   return (
@@ -183,17 +326,26 @@ export default function App() {
       {/* Navbar */}
       <Navbar
         subdominio={subdominio}
-        totalCarrinho={valorTotalCarrinho}
+        totalCarrinho={valorTotalCarrinhoComDesconto}
         qtdItensCarrinho={livrosNoCarrinho.length}
         qtdOportunidadesUpsell={oportunidadesUpsell.length}
+        userRole={userRole}
+        userEmail={userEmail}
+        abaAdminAtiva={abaAdminAtiva}
+        onSelectAbaAdmin={(aba) => setAbaAdminAtiva(aba)}
         onAbrirInstalador={() => setModalInstaladorAberto(true)}
         onAbrirParametros={() => setModalParametrosAberto(true)}
         onAbrirCheckout={iniciarCheckout}
+        onLoginClick={() => setModalLoginAberto(true)}
+        onLogoutClick={() => {
+          setUserRole('CLIENTE');
+          setUserEmail('');
+        }}
       />
 
-      {/* Main Container */}
+      {/* Main Content Area */}
       <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 pt-5 sm:pt-6">
-        {/* Alert Banner if any */}
+        {/* Alert Banner */}
         {alerta && (
           <div
             onClick={() => setAlerta(null)}
@@ -207,141 +359,297 @@ export default function App() {
           </div>
         )}
 
-        {/* View 1: Order Completed Success Screen */}
-        {pedidoConcluido ? (
-          <div className="bg-white rounded-2xl p-6 sm:p-8 border border-slate-200 shadow-xl text-center space-y-5 animate-fadeIn my-6">
-            <div className="w-16 h-16 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto shadow-2xs">
-              <CheckCircle2 className="w-8 h-8" />
-            </div>
+        {/* PERFIL CLIENTE VIEW vs ÁREA RESTRITA PROTEGIDA */}
+        {userRole === 'CLIENTE' ? (
+          <div>
+            {/* View 1: Order Completed Success Screen (Exact Report replica) */}
+            {pedidoConcluido ? (
+              <div className="bg-white rounded-2xl p-6 sm:p-8 border border-slate-200 shadow-xl text-center space-y-5 animate-fadeIn my-6">
+                <div className="w-16 h-16 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto shadow-2xs">
+                  <CheckCircle2 className="w-8 h-8" />
+                </div>
 
-            <div>
-              <span className="px-2.5 py-0.5 rounded bg-emerald-50 text-emerald-700 font-bold text-[10px] uppercase tracking-wider border border-emerald-200">
-                Pedido Realizado com Sucesso
-              </span>
-              <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 mt-2 uppercase tracking-tight">
-                Orçamento Confirmado!
-              </h2>
-              <p className="text-slate-600 text-xs sm:text-sm mt-1">
-                Enviamos os detalhes e a confirmação para <strong>{pedidoConcluido.email}</strong>.
-              </p>
-            </div>
-
-            {/* Order Details Report */}
-            <div className="bg-slate-50 rounded-xl p-5 border border-slate-200 text-left space-y-3.5 text-xs">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-2.5 border-b border-slate-200 gap-1">
                 <div>
-                  <span className="font-bold text-slate-500 uppercase text-[10px]">ID do Pedido</span>
-                  <div className="font-mono font-bold text-slate-900 text-xs sm:text-sm">{pedidoConcluido.orderID}</div>
+                  <span className="px-2.5 py-0.5 rounded bg-emerald-50 text-emerald-700 font-bold text-[10px] uppercase tracking-wider border border-emerald-200">
+                    Pedido Realizado com Sucesso
+                  </span>
+                  <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 mt-2 uppercase tracking-tight">
+                    Orçamento Confirmado!
+                  </h2>
+                  <p className="text-slate-600 text-xs sm:text-sm mt-1">
+                    Enviamos os detalhes e a confirmação para <strong>{pedidoConcluido.email}</strong>.
+                  </p>
                 </div>
-                <div className="text-slate-500 text-xs font-mono">
-                  {new Date(pedidoConcluido.timestamp).toLocaleString('pt-BR')}
-                </div>
-              </div>
 
-              {/* Customer Info */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pb-2.5 border-b border-slate-200">
-                <div>
-                  <strong className="block text-slate-700 font-bold uppercase text-[10px]">Comprador:</strong>
-                  <span className="text-slate-800 font-semibold">{pedidoConcluido.nome}</span>
-                </div>
-                <div>
-                  <strong className="block text-slate-700 font-bold uppercase text-[10px]">Endereço de Entrega:</strong>
-                  <span className="text-slate-800">{pedidoConcluido.endereco}</span>
-                </div>
-              </div>
-
-              {/* Items */}
-              <div className="space-y-2">
-                <strong className="block text-slate-700 font-bold uppercase tracking-wider text-[10px]">
-                  Itens do Pedido:
-                </strong>
-                {pedidoConcluido.livros.map((l, i) => (
-                  <div key={i} className="p-3 bg-white rounded-lg border border-slate-200 space-y-1">
-                    <div className="flex items-center justify-between font-bold text-slate-900">
-                      <span>{l.artista} — {l.livro}</span>
-                      <span className="font-mono">R$ {(l.subtotal + l.valorCuradoria).toFixed(2)}</span>
+                {/* Order Details Report - Exact format specified */}
+                <div className="bg-slate-50 rounded-xl p-5 border border-slate-200 text-left space-y-3.5 text-xs">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-2.5 border-b border-slate-200 gap-1">
+                    <div>
+                      <span className="font-bold text-slate-500 uppercase text-[10px]">ID do Pedido</span>
+                      <div className="font-mono font-bold text-slate-900 text-xs sm:text-sm">
+                        {pedidoConcluido.orderID}
+                      </div>
                     </div>
-                    <div className="text-slate-600 text-[11px] space-y-0.5">
-                      {l.copiasFine > 0 && (
-                        <div>• {l.copiasFine}x Fine.Art (30x30) em {l.descVolFine} ({l.artCountFine} artes)</div>
-                      )}
-                      {l.copiasPocket > 0 && (
-                        <div>• {l.copiasPocket}x Pocket (21x21) em {l.descVolPocket} ({l.artCountPocket} artes)</div>
-                      )}
-                      {l.temCuradoria && (
-                        <div className="text-indigo-600 font-semibold flex items-center gap-1">
-                          <Sparkles className="w-3.5 h-3.5" />
-                          Curadoria Artística Especializada inclusa
-                        </div>
-                      )}
+                    <div className="text-slate-500 text-xs font-mono">
+                      {new Date(pedidoConcluido.timestamp).toLocaleString('pt-BR')}
                     </div>
                   </div>
-                ))}
-              </div>
 
-              {/* Grand Total */}
-              <div className="pt-2.5 border-t border-dashed border-slate-300 flex items-center justify-between text-sm font-bold text-slate-900">
-                <span>VALOR TOTAL GERAL:</span>
-                <span className="text-xl font-mono font-bold text-emerald-600">
-                  R$ {pedidoConcluido.valorTotalGeral.toFixed(2)}
-                </span>
-              </div>
-            </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pb-2.5 border-b border-slate-200">
+                    <div>
+                      <strong className="block text-slate-700 font-bold uppercase text-[10px]">
+                        Comprador:
+                      </strong>
+                      <span className="text-slate-800 font-semibold">{pedidoConcluido.nome}</span>
+                    </div>
+                    <div>
+                      <strong className="block text-slate-700 font-bold uppercase text-[10px]">
+                        Endereço de Entrega:
+                      </strong>
+                      <span className="text-slate-800">{pedidoConcluido.endereco}</span>
+                    </div>
+                  </div>
 
-            <button
-              onClick={reiniciarCalculadora}
-              className="w-full sm:w-auto px-6 py-3 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs uppercase tracking-wider shadow-sm transition-all inline-flex items-center justify-center gap-2"
-            >
-              <RotateCcw className="w-4 h-4" />
-              <span>Calcular Novo Orçamento</span>
-            </button>
+                  {/* Items list in exact required format */}
+                  <div className="space-y-2">
+                    <strong className="block text-slate-700 font-bold uppercase tracking-wider text-[10px]">
+                      Itens do Pedido:
+                    </strong>
+                    {pedidoConcluido.livros.map((l, i) => (
+                      <div key={i} className="p-3 bg-white rounded-lg border border-slate-200 space-y-1">
+                        <div className="flex items-center justify-between font-bold text-slate-900">
+                          <span>
+                            {l.artista} — {l.livro}
+                          </span>
+                          <span className="font-mono">R$ {(l.subtotal + l.valorCuradoria).toFixed(2)}</span>
+                        </div>
+                        <div className="text-slate-600 text-[11px] space-y-1">
+                          {l.copiasFine > 0 && (
+                            <div>
+                              • {l.copiasFine} {l.copiasFine === 1 ? 'cópia' : 'cópias'} | Fine.Art (30x30) CAPA DURA | {l.descVolFine} | {l.artCountFine} artes = R$ {l.subtotal.toFixed(2)}
+                            </div>
+                          )}
+                          {l.copiasPocket > 0 && (
+                            <div>
+                              • {l.copiasPocket} {l.copiasPocket === 1 ? 'cópia' : 'cópias'} | Pocket (21x21) CAPA DURA | {l.descVolPocket} | {l.artCountPocket} artes = R$ {l.subtotal.toFixed(2)}
+                            </div>
+                          )}
+                          {l.temCuradoria && (
+                            <div className="text-indigo-600 font-semibold flex items-center gap-1">
+                              <Sparkles className="w-3.5 h-3.5" />
+                              Curadoria Especializada inclusa
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  {pedidoConcluido.cupomAplicado && (
+                    <div className="flex justify-between items-center text-xs text-indigo-700 font-bold pt-2 border-t border-slate-200">
+                      <span>Cupom Aplicado ({pedidoConcluido.cupomAplicado}):</span>
+                      <span className="font-mono">- R$ {(pedidoConcluido.valorDescontoCupom || 0).toFixed(2)}</span>
+                    </div>
+                  )}
+
+                  <div className="pt-2.5 border-t border-dashed border-slate-300 flex items-center justify-between text-sm font-bold text-slate-900">
+                    <span>VALOR TOTAL GERAL:</span>
+                    <span className="text-xl font-mono font-bold text-emerald-600">
+                      R$ {pedidoConcluido.valorTotalGeral.toFixed(2)}
+                    </span>
+                  </div>
+                </div>
+
+                <button
+                  onClick={reiniciarCalculadora}
+                  className="w-full sm:w-auto px-6 py-3 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs uppercase tracking-wider shadow-sm transition-all inline-flex items-center justify-center gap-2"
+                >
+                  <RotateCcw className="w-4 h-4" />
+                  <span>Calcular Novo Orçamento</span>
+                </button>
+              </div>
+            ) : (
+              /* View 2: Cliente Calculator Workspace */
+              <div className="space-y-5">
+                {/* 3. CUPOM DE DESCONTO & UNIFIED DISCOUNT BAR AT TOP */}
+                <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-xs space-y-3">
+                  <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
+                    <div className="w-full sm:w-auto flex-1">
+                      <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1 flex items-center gap-1.5">
+                        <Ticket className="w-3.5 h-3.5 text-indigo-600" />
+                        CUPOM DE DESCONTO
+                      </label>
+                      <div className="flex gap-2">
+                        <input
+                          type="text"
+                          placeholder="Digite seu cupom aqui (Ex: BENVINDO10)"
+                          className="w-full px-3.5 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold font-mono uppercase text-slate-900 focus:bg-white focus:border-indigo-600 outline-none"
+                          value={cupomInput}
+                          onChange={(e) => setCupomInput(e.target.value)}
+                        />
+                        {cupomAplicado ? (
+                          <button
+                            onClick={handleRemoverCupom}
+                            className="px-4 py-2 bg-rose-100 hover:bg-rose-200 text-rose-700 font-bold text-xs uppercase rounded-xl transition-colors"
+                          >
+                            Remover
+                          </button>
+                        ) : (
+                          <button
+                            onClick={handleValidarAplicarCupom}
+                            className="px-5 py-2 bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs uppercase rounded-xl transition-colors shrink-0 shadow-xs"
+                          >
+                            Aplicar
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  {cupomMensagem && (
+                    <div
+                      className={`p-2.5 rounded-lg text-xs font-bold flex items-center gap-2 ${
+                        cupomMensagem.tipo === 'sucesso'
+                          ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                          : 'bg-rose-50 text-rose-700 border border-rose-200'
+                      }`}
+                    >
+                      <Sparkles className="w-3.5 h-3.5" />
+                      <span>{cupomMensagem.texto}</span>
+                    </div>
+                  )}
+
+                  {/* Barra Estática Unificada de Desconto (Exibindo 1 opção por vez limpa) */}
+                  <div className="mt-2 p-3 bg-slate-900 text-white rounded-xl flex items-center justify-between gap-3 text-xs shadow-inner">
+                    <div className="flex items-center gap-2 font-medium">
+                      <Percent className="w-4 h-4 text-emerald-400 shrink-0" />
+                      <span>
+                        {cupomAplicado
+                          ? `Desconto Ativo: Cupom ${cupomAplicado.nome} (-R$ ${valorDescontoCupom.toFixed(2)})`
+                          : oportunidadesUpsell.length > 0
+                          ? `Oportunidade de Desconto: ${oportunidadesUpsell[0].titulo}`
+                          : 'Adicione itens para liberar os melhores descontos do lote.'}
+                      </span>
+                    </div>
+                    {oportunidadesUpsell.length > 0 && !cupomAplicado && (
+                      <button
+                        onClick={oportunidadesUpsell[0].aplicar}
+                        className="px-3 py-1 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-[11px] uppercase rounded-lg shrink-0 transition-colors"
+                      >
+                        Aproveitar
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {/* List of Book Cards */}
+                <div className="space-y-4">
+                  {livros.map((item, index) => {
+                    const nudgesDoLivro = oportunidadesUpsell.filter((n) => n.livroId === item.id);
+                    return (
+                      <BookCard
+                        key={item.id}
+                        item={item}
+                        index={index}
+                        config={config}
+                        totalLivros={livros.length}
+                        nudgesDoLivro={nudgesDoLivro}
+                        onAtualizar={handleAtualizarLivro}
+                        onRemover={handleRemoverLivro}
+                        onToggleCarrinho={handleToggleCarrinho}
+                      />
+                    );
+                  })}
+                </div>
+
+                {/* Add New Book Button */}
+                <div className="pt-2 flex justify-center">
+                  <button
+                    id="btn-criar-novo-livro"
+                    onClick={handleAdicionarLivro}
+                    className="w-full sm:w-auto px-6 py-3 rounded-xl bg-white hover:bg-slate-50 border-2 border-dashed border-indigo-300 text-indigo-600 font-bold text-xs uppercase tracking-wider shadow-2xs hover:border-indigo-500 transition-all flex items-center justify-center gap-2"
+                  >
+                    <PlusCircle className="w-4 h-4" />
+                    <span>Adicionar Novo Livro no Orçamento</span>
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         ) : (
-          /* View 2: Calculator Workspace */
-          <div className="space-y-5">
-            {/* Top Upsell Banner based on smart suggestions */}
-            <UpsellBanner nudges={oportunidadesUpsell} />
+          /* ÁREA RESTRITA PROTEGIDA (SUPER USER, ADMIN, USER) */
+          <div>
+            {abaAdminAtiva === 'dashboard' && (
+              <DashboardKanban
+                userRole={userRole}
+                pedidos={pedidosRegistrados}
+                etapas={etapasKanban}
+                onMoverPedidoEtapa={handleMoverPedidoEtapa}
+                onAdicionarEtapa={handleAdicionarEtapaKanban}
+                onRemoverEtapa={handleRemoverEtapaKanban}
+                onIrParaNotificacoes={() => setAbaAdminAtiva('notificacoes')}
+              />
+            )}
 
-            {/* List of Book Cards */}
-            <div className="space-y-4">
-              {livros.map((item, index) => {
-                const nudgesDoLivro = oportunidadesUpsell.filter((n) => n.livroId === item.id);
-                return (
-                  <BookCard
-                    key={item.id}
-                    item={item}
-                    index={index}
-                    config={config}
-                    totalLivros={livros.length}
-                    nudgesDoLivro={nudgesDoLivro}
-                    onAtualizar={handleAtualizarLivro}
-                    onRemover={handleRemoverLivro}
-                    onToggleCarrinho={handleToggleCarrinho}
-                  />
-                );
-              })}
-            </div>
+            {abaAdminAtiva === 'regras' && (
+              <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-4">
+                <div className="flex items-center justify-between pb-4 border-b border-slate-200">
+                  <h2 className="text-xl font-bold text-slate-900 uppercase">Regras de Preços & Curadoria</h2>
+                  <button
+                    onClick={() => setAbaAdminAtiva('cupons')}
+                    className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs uppercase tracking-wider flex items-center gap-2 shadow-xs"
+                  >
+                    <Ticket className="w-4 h-4" />
+                    <span>Acessar Cadastro de Cupons</span>
+                  </button>
+                </div>
 
-            {/* Add New Book Button */}
-            <div className="pt-2 flex justify-center">
-              <button
-                id="btn-criar-novo-livro"
-                onClick={handleAdicionarLivro}
-                className="w-full sm:w-auto px-6 py-3 rounded-xl bg-white hover:bg-slate-50 border-2 border-dashed border-indigo-300 text-indigo-600 font-bold text-xs uppercase tracking-wider shadow-2xs hover:border-indigo-500 transition-all flex items-center justify-center gap-2"
-              >
-                <PlusCircle className="w-4 h-4" />
-                <span>Adicionar Novo Livro no Orçamento</span>
-              </button>
-            </div>
+                {/* Reutiliza o ParametersModal inline */}
+                <ParametersModal
+                  isOpen={true}
+                  config={config}
+                  onSalvar={(novaConfig) => setConfig(novaConfig)}
+                  onFechar={() => {}}
+                />
+              </div>
+            )}
+
+            {abaAdminAtiva === 'cupons' && (
+              <CouponsPage
+                userRole={userRole}
+                cupons={cuponsDB}
+                onAdicionarCupom={(novo) => setCuponsDB((prev) => [novo, ...prev])}
+                onRemoverCupom={(id) => setCuponsDB((prev) => prev.filter((c) => c.id !== id))}
+              />
+            )}
+
+            {abaAdminAtiva === 'config' && (
+              <SettingsPage
+                userRole={userRole}
+                emailsNotificacao={emailsNotificacao}
+                usuariosSistema={usuariosSistema}
+                onSalvarEmails={(emails) => setEmailsNotificacao(emails)}
+                onAdicionarUsuario={(u) => setUsuariosSistema((prev) => [...prev, u])}
+                onRemoverUsuario={(id) => setUsuariosSistema((prev) => prev.filter((u) => u.id !== id))}
+              />
+            )}
+
+            {abaAdminAtiva === 'notificacoes' && (
+              <NotificationConfigPage
+                userRole={userRole}
+                etapas={etapasKanban}
+                regrasNotificacao={regrasNotificacao}
+                onSalvarRegras={(regras) => setRegrasNotificacao(regras)}
+              />
+            )}
           </div>
         )}
       </main>
 
-      {/* Floating Bottom Bar for Checkout - High Density Dark Slate Theme */}
-      {!pedidoConcluido && (
+      {/* Floating Bottom Bar for Checkout */}
+      {userRole === 'CLIENTE' && !pedidoConcluido && (
         <div className="fixed bottom-0 left-0 right-0 z-30 bg-slate-900/95 backdrop-blur-md border-t border-slate-800 px-4 py-3 shadow-xl">
           <div className="max-w-5xl mx-auto flex items-center justify-between gap-3">
-            {/* Cart Summary */}
             <div className="flex items-center gap-3">
               <div className="w-9 h-9 rounded-lg bg-indigo-500/20 border border-indigo-400/30 flex items-center justify-center text-indigo-300">
                 <ShoppingBag className="w-4 h-4" />
@@ -351,12 +659,11 @@ export default function App() {
                   Carrinho ({livrosNoCarrinho.length} {livrosNoCarrinho.length === 1 ? 'item' : 'itens'})
                 </span>
                 <div className="text-lg sm:text-xl font-mono font-bold text-white">
-                  R$ {valorTotalCarrinho.toFixed(2)}
+                  R$ {valorTotalCarrinhoComDesconto.toFixed(2)}
                 </div>
               </div>
             </div>
 
-            {/* Payment Button */}
             <button
               id="btn-flutuante-pagamento"
               onClick={iniciarCheckout}
@@ -374,7 +681,7 @@ export default function App() {
         </div>
       )}
 
-      {/* MODAL 1: Curadoria Selection Popup */}
+      {/* Modais */}
       <CuradoriaModal
         isOpen={modalCuradoriaAberto}
         livrosCarrinho={livrosNoCarrinho}
@@ -383,7 +690,6 @@ export default function App() {
         onConfirmar={handleConfirmarCuradoria}
       />
 
-      {/* MODAL 2: Customer Checkout Details & Apps Script Sync */}
       <CheckoutModal
         isOpen={modalCheckoutAberto}
         livrosCarrinho={livrosNoCarrinho}
@@ -392,13 +698,9 @@ export default function App() {
         subdominio={subdominio}
         appsScriptUrl={appsScriptUrl}
         onFechar={() => setModalCheckoutAberto(false)}
-        onPedidoConcluido={(dados) => {
-          setModalCheckoutAberto(false);
-          setPedidoConcluido(dados);
-        }}
+        onPedidoConcluido={handlePedidoConcluido}
       />
 
-      {/* MODAL 3: Drive & Subdomain Installer Wizard */}
       <InstallerModal
         isOpen={modalInstaladorAberto}
         subdominio={subdominio}
@@ -410,12 +712,14 @@ export default function App() {
         onFechar={() => setModalInstaladorAberto(false)}
       />
 
-      {/* MODAL 4: Parameters & Rules Editor */}
-      <ParametersModal
-        isOpen={modalParametrosAberto}
-        config={config}
-        onSalvar={(novaConfig) => setConfig(novaConfig)}
-        onFechar={() => setModalParametrosAberto(false)}
+      <LoginModal
+        isOpen={modalLoginAberto}
+        onFechar={() => setModalLoginAberto(false)}
+        onLoginSucesso={(role, email) => {
+          setUserRole(role);
+          setUserEmail(email);
+          setAbaAdminAtiva('dashboard');
+        }}
       />
     </div>
   );

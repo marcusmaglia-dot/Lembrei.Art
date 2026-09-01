@@ -31,6 +31,7 @@ export const CONFIG_PADRAO: ConfigParametros = {
   desconto_livros_extras: 0.08,
 
   valor_curadoria_por_livro: 150,
+  desconto_progressivo_curadoria: 10, // 10% de desconto para as curadorias adicionais por padrão
 };
 
 /**

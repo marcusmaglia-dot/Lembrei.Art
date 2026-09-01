@@ -184,12 +184,22 @@ export const ParametersModal: React.FC<ParametersModalProps> = ({
                 />
               </div>
               <div className="p-3 bg-slate-50 rounded-xl border border-slate-200">
-                <label className="block font-semibold text-slate-700 mb-1 text-[11px]">Valor Curadoria por Livro (R$)</label>
+                <label className="block font-semibold text-slate-700 mb-1 text-[11px]">Valor 1ª Curadoria (R$)</label>
                 <input
                   type="number"
                   className="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg font-mono font-bold text-indigo-700 focus:border-indigo-600 outline-none"
                   value={config.valor_curadoria_por_livro}
                   onChange={(e) => handleChange('valor_curadoria_por_livro', Number(e.target.value))}
+                />
+              </div>
+              <div className="p-3 bg-slate-50 rounded-xl border border-slate-200">
+                <label className="block font-semibold text-slate-700 mb-1 text-[11px]">Desc. Progressivo Curadorias (%)</label>
+                <input
+                  type="number"
+                  step="1"
+                  className="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg font-mono font-bold text-indigo-700 focus:border-indigo-600 outline-none"
+                  value={config.desconto_progressivo_curadoria || 10}
+                  onChange={(e) => handleChange('desconto_progressivo_curadoria', Number(e.target.value))}
                 />
               </div>
             </div>
