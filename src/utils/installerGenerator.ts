@@ -58,19 +58,68 @@ const PARAMETROS_PADRAO_ARRAY = [
 ];
 
 /**
- * 1. Função doGet(e) Obrigatória para servir Web App HTML ou status API
+ * 1. Função doGet(e) Obrigatória para servir o front-end Web App HTML
+ * Renderiza diretamente a interface HTML sem depender de um arquivo 'Index.html' externo no projeto.
  */
 function doGet(e) {
-  var urlApp = ScriptApp.getService().getUrl();
-  var htmlOutput = HtmlService.createHtmlOutput(
-    '<!DOCTYPE html><html><head><meta charset="utf-8"><title>LembreiArt Calculadora</title></head>' +
-    '<body style="font-family:sans-serif; text-align:center; padding-top:50px;">' +
-    '<h2>LEMBREIART CALCULADORA ACTIVE</h2>' +
-    '<p>O endpoint está online e pronto para receber requisições.</p>' +
-    '<br><a href="' + urlApp + '" style="background:#4f46e5; color:#fff; padding:12px 24px; text-decoration:none; border-radius:6px; font-weight:bold;">Acessar Aplicação Web</a>' +
-    '</body></html>'
-  );
-  return htmlOutput;
+  const htmlContent = '<!DOCTYPE html>' +
+'<html lang="pt-BR">' +
+'<head>' +
+'  <meta charset="UTF-8">' +
+'  <meta name="viewport" content="width=device-width, initial-scale=1.0">' +
+'  <title>LembreiArt Calculadora</title>' +
+'  <link rel="preconnect" href="https://fonts.googleapis.com">' +
+'  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>' +
+'  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">' +
+'  <style>' +
+'    * { box-sizing: border-box; margin: 0; padding: 0; font-family: \'Plus Jakarta Sans\', sans-serif; }' +
+'    body { background-color: #f8fafc; color: #0f172a; padding: 20px; display: flex; justify-content: center; min-height: 100vh; }' +
+'    .container { max-width: 600px; width: 100%; background: #ffffff; padding: 30px; border-radius: 16px; box-shadow: 0 10px 25px -5px rgba(0,0,0,0.05), 0 8px 10px -6px rgba(0,0,0,0.01); border: 1px solid #e2e8f0; }' +
+'    h1 { font-size: 24px; font-weight: 800; color: #1e1b4b; text-align: center; margin-bottom: 8px; }' +
+'    p.subtitle { font-size: 14px; color: #64748b; text-align: center; margin-bottom: 24px; }' +
+'    .card { background: #f1f5f9; padding: 16px; border-radius: 12px; margin-bottom: 20px; border: 1px solid #e2e8f0; }' +
+'    .card-title { font-size: 14px; font-weight: 700; color: #334155; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.5px; }' +
+'    .status-badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; background: #dcfce7; color: #166534; font-weight: 700; font-size: 12px; border-radius: 9999px; }' +
+'    .btn { display: block; width: 100%; padding: 12px; background: #4f46e5; color: white; border: none; border-radius: 10px; font-weight: 700; font-size: 14px; cursor: pointer; text-align: center; text-decoration: none; transition: background 0.2s; }' +
+'    .btn:hover { background: #4338ca; }' +
+'  </style>' +
+'</head>' +
+'<body>' +
+'  <div class="container">' +
+'    <h1>LembreiArt Calculadora</h1>' +
+'    <p class="subtitle">Subdomínio: <strong>${subdominio || 'calculadora.lembreiart.com.br'}</strong></p>' +
+'    <div class="card">' +
+'      <div class="card-title">Status do Backend</div>' +
+'      <div class="status-badge"><span>●</span> Backend Ativo & Conectado à Planilha</div>' +
+'    </div>' +
+'    <div class="card">' +
+'      <div class="card-title">Instruções de Integração</div>' +
+'      <p style="font-size: 13px; color: #475569; line-height: 1.5;">' +
+'        Esta Web App do Google Apps Script atua como backend seguro para receber os pedidos e sincronizar os parâmetros dinâmicos.' +
+'      </p>' +
+'    </div>' +
+'    <button class="btn" onclick="carregarParametros()">Testar Comunicação de Parâmetros</button>' +
+'    <div id="resultado" style="margin-top: 15px; font-size: 12px; font-family: monospace; white-space: pre-wrap; color: #334155;"></div>' +
+'  </div>' +
+'  <script>' +
+'    function carregarParametros() {' +
+'      document.getElementById("resultado").innerText = "Carregando parâmetros da planilha...";' +
+'      google.script.run' +
+'        .withSuccessHandler(function(res) {' +
+'          document.getElementById("resultado").innerText = JSON.stringify(res, null, 2);' +
+'        })' +
+'        .withFailureHandler(function(err) {' +
+'          document.getElementById("resultado").innerText = "Erro: " + err.message;' +
+'        })' +
+'        .carregarParametros();' +
+'    }' +
+'  </script>' +
+'</body>' +
+'</html>';
+
+  return HtmlService.createHtmlOutput(htmlContent)
+    .setTitle('LembreiArt Calculadora')
+    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }
 
 /**

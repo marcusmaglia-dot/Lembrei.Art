@@ -1,0 +1,6 @@
+{
+  "name": "Consultório Smart - Medplum & IAra",
+  "description": "Protótipo SPA de Gestão Clínica e Financeira com conciliação bancária, prontuários com inteligência IAra e Onboarding fiscal.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

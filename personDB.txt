@@ -1,0 +1,2 @@
+﻿personID,personType,fullNameOrCompany,tradeName,cpfCnpj,email,phone,createdAt
+PER-001,PF,João da Silva,,000.000.000-00,joao@email.com,(11) 99999-9999,2026-08-17

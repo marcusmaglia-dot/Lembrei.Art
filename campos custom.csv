@@ -1,0 +1,2 @@
+﻿standardProductID,customVariantID,Field,Value,Variable,label,Unit,mín,máx,step,Step Unit,Type Field,FORMULA,Discount rule,Report,show
+PRD-001,,num_paginas,32,multiplier,Multiplicador,un,0,50,1,un,number,minPages + (multiplier * step),prog_disc,TRUE,TRUE

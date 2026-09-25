@@ -1,0 +1,74 @@
+Módulo NB;Feature
+1;Financeiro
+1;Cobrança por pacotes
+1;Considerar créditos e débitos do cliente ao cobrar o pacote do mês seguinte
+1;Gestão de pacotes, poder criar vários pacotes, com valores diferentes e associar aos diferentes clientes
+1;App financeiro pleno
+2;Calendar
+2;Página de agendamento online (com remoção de horários pelo profissional antes do envio)
+2;Lembretes Whatsapp/api
+2;Transcrição e Organização por abordagem terapeutica (Gemini)
+2;Ditado (descreve a sessão)
+2;ENTREVISTAS DE ANAMNESE, ETC.
+2;Preparação de sessão
+2;Gestão de diversos pacientes
+2;Registro de materiais terapêuticos trabalhados em consultório (desenhos, etc)
+2;Bandeiras amarelas (Identificar falas de alerta como ideação suicida, auto-lesão ou compulsividades)
+2;Sugerir manejo nos casos de bandeira amarela para os quais houver protocolo
+2;Manter link do meet idêntico ao longo da vida do paciente (Um link por paciente)
+2;Mensagem de lembrete e confirmação de sessão com o link único do Meet
+2;Identificar se o paciente é recorrente online ou presencial
+2;Editar campos do perfil do paciente (adicionar e remover os que não forem obrigatórios)
+2;To-dos para a sessão (exemplo: pegar jogos no consultório ao lado, etc.)
+3;Tarefas Terapêuticas / Como estou me sentindo
+3;Diário do paciente
+3;Bloco de notas Pauta da Sessão - Compartilhado com o PSICÓLOGO
+3;Bloquinho de notas da pauta da sessão
+4;ESCALAS / FERRAMENTAS DE TRIAGENS / QUESTIONÁRIOS / ETC
+4;Suporte Ativo a Testes e Escalas Clínicas (O psicólogo pode enviar ao paciente pelo APP o teste)
+5;Usuário Supervisor com acessos bem restritos
+5;Compartilhar paciente com o supervisor
+5;Gerar pauta para discussão na supervisão
+5;Ambiente de grupo de supervisão, fórum, associando materiais e casos
+6;Gestão de diversos profissionais e consultórios
+7;Atrair e fidelizar clientes
+7;Explorar diferentes serviços e produtos além da clínica
+8;Questionário de qualificação e triagem de leads (inclusão de conteúdos e testes para agendamento)
+9;Suporte Humano (integração do suporte acolhedor ao onboarding)
+9;Termo de Consentimento e Blindagem Jurídica Digital (integrado ao onboarding suave do paciente)
+10;Marketplace que conecta pacientes e psicólogos
+10;Cursos, aulas, fórum, etc. (“Hotmart” das Psicos)
+11;Fila para recorrências de manutenção do consultório, compras de suprimentos, etc.
+12;Cálculo de impostos e comparação de soluções fiscais (CPF vs PJ, etc.)
+13;Livro caixa / Módulo de assessoria contábil
+14;Gerador de nota fiscal (adotar e conectar a um sistema de terceiros via API)
+16;Single page app
+16;Day Time Action. Front page do app dinâmica (conteúdo muda conforme hora e localização)
+16;Forms em formato chat (interação fluida)
+17;FHIR (Fast Healthcare Interoperability Resources) - Padrão ouro de interoperabilidade médica
+18;Eventos, congressos, etc. (Agenda cultural filtrada por abordagem na Psicosfera)
+19;Formatar modelo científico para criação e manutenção de pesquisas clínicas
+19;Relatório de estudo de casos (para validar clinicamente a evolução do paciente)
+20;Fazer reajuste anual automático pela inflação (IPCA com anuência do psicólogo e regras de arredondamento)
+21;Gateway de pagamento (Centralizada no barramento de integrações)
+21;To-List Google Tasks (Integração e sincronização de tarefas)
+23;Criptografia
+23;Anonimização de Dados
+23;Segurança e conformidade para as consultas online
+24;Transparência
+24;Professional centered (Centrado na decisão clínica do profissional)
+24;O que o sistema não faz e porquê. Limites Éticos
+24;O profissional toma as decisões, o sistema não é propositivo (com exceção de bandeiras amarelas)
+24;Compliance com resoluções éticas
+24;Conformidade com e-Psi
+24;Revisão humana obrigatória (gargalo de segurança ética para transcrições da IA)
+26;Trilha de auditoria (Logs obrigatórios de acessos a prontuários para segurança)
+28;Gestão de documentos com planos de saúde - Módulo para plano de saúde
+28;Ajudar o terapeuta a se credenciar no plano de saúde
+31;Humor
+31;Habit Tracker
+31;Daily care
+31;Lembrete para tomar a medicação
+31;Dar check se tomou a medicação
+31;Lembrete para comprar nova medicação e marcar psiquiatra
+32;Offline-First Caching (Disponibilidade local ininterrupta do Diário e Pautas no App do Paciente)
