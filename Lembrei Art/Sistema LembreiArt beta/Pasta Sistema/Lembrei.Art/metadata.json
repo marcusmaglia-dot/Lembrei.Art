@@ -1,0 +1,6 @@
+{
+  "name": "Calculadora LembreiArt com Upsell e Instalador",
+  "description": "Calculadora avançada de livros Fine.Art e Pocket com motor dinâmico de upsell por faixas de desconto, curadoria no checkout e instalador para Google Drive com suporte a subdomínios.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
