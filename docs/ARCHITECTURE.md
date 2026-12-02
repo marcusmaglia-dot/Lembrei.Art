@@ -94,3 +94,4 @@ Os componentes administrativos utilizam quatro níveis de papel:
 | `InstallerModal` | Assistente para configurar subdomínio/pasta e copiar o código Google Apps Script gerado. |
 | `LoginModal` | Modal de login para acesso administrativo. |
 | `SettingsPage` | Gestão de e-mails de notificação e contas de usuários (`UserAccount`). |
+

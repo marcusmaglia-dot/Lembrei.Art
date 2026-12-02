@@ -146,3 +146,4 @@ Todas as 9 tabelas possuem `ENABLE ROW LEVEL SECURITY` ativo, porém apenas **3 
 
 > [!IMPORTANT]
 > Antes de utilizar as tabelas sem políticas via cliente Supabase (`anon` ou `authenticated`), é necessário criar migrations adicionais definindo as policies de leitura/escrita adequadas por perfil (`ADMIN`, afiliado, cliente).
+

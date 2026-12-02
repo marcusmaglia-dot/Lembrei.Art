@@ -62,3 +62,4 @@ A inspeção identificou **falhas bloqueantes de build e tipagem** na branch `ma
 3. **Limpar ou isolar projetos não relacionados** (como `V0 consultório-smart---medplum-&-iara/`, `Escotismo/`, `appsheet/` e a cópia em `Lembrei Art/Sistema LembreiArt beta/`) ou ajustar `tsconfig.json` / `.gitignore`.
 4. **Completar as políticas RLS** no Supabase para todas as tabelas em `supabase/migrations/`.
 5. **Substituir a autenticação estática** em `LoginModal.tsx` por Supabase Auth antes de uso em produção.
+
