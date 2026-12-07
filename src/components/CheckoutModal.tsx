@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { LivroItem, ConfigParametros, PedidoConfirmado } from '../types';
 import { calcularLivroCompleto } from '../utils/calculator';
 import { X, CheckCircle2, ArrowRight, Loader2, Sparkles, MapPin, User, Mail, ShieldCheck, RefreshCw } from 'lucide-react';
@@ -12,6 +12,8 @@ interface CheckoutModalProps {
   appsScriptUrl: string;
   cupomAplicado?: string;
   valorDescontoCupom?: number;
+  defaultEmail?: string;
+  defaultNome?: string;
   onEmailChange?: (email: string) => void;
   onFechar: () => void;
   onPedidoConcluido: (dados: PedidoConfirmado) => void;
@@ -26,15 +28,27 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
   appsScriptUrl,
   cupomAplicado,
   valorDescontoCupom = 0,
+  defaultEmail = '',
+  defaultNome = '',
   onEmailChange,
   onFechar,
   onPedidoConcluido,
 }) => {
-  const [email, setEmail] = useState('');
-  const [nome, setNome] = useState('');
+  const [email, setEmail] = useState(defaultEmail);
+  const [nome, setNome] = useState(defaultNome);
   const [endereco, setEndereco] = useState('');
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState('');
+
+  useEffect(() => {
+    if (!isOpen) return;
+    if (!email && defaultEmail) {
+      setEmail(defaultEmail);
+    }
+    if (!nome && defaultNome) {
+      setNome(defaultNome);
+    }
+  }, [isOpen, defaultEmail, defaultNome, email, nome]);
 
   if (!isOpen) return null;
 

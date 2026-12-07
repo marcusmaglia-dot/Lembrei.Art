@@ -2,7 +2,22 @@ node_modules/
 build/
 dist/
 coverage/
+.vite/
+.vercel/
 .DS_Store
 *.log
+server.js
+
+# Environment & Secrets
+.env
 .env*
+.env.local
+.env.*.local
 !.env.example
+*.pem
+*.key
+client_secret*.json
+*credentials*.json
+
+# Supabase local temp
+supabase/.temp/

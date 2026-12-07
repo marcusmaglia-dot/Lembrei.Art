@@ -1,20 +1,26 @@
 import React, { useState } from 'react';
 import { UserRole, UserAccount } from '../types';
-import { Settings, Mail, Users, Plus, Trash2, ShieldCheck, CheckCircle2, Lock } from 'lucide-react';
+import { Settings, Mail, Users, Plus, Trash2, CheckCircle2, Lock, AlertCircle, Loader2 } from 'lucide-react';
 
 interface SettingsPageProps {
   userRole: UserRole;
+  tenantName?: string;
   emailsNotificacao: string[];
   usuariosSistema: UserAccount[];
+  loadingUsuarios?: boolean;
+  erroUsuarios?: string | null;
   onSalvarEmails: (emails: string[]) => void;
-  onAdicionarUsuario: (usr: UserAccount) => void;
-  onRemoverUsuario: (id: string) => void;
+  onAdicionarUsuario: (usr: UserAccount) => Promise<{ error?: string | null } | void> | void;
+  onRemoverUsuario: (id: string) => Promise<{ error?: string | null } | void> | void;
 }
 
 export const SettingsPage: React.FC<SettingsPageProps> = ({
   userRole,
+  tenantName,
   emailsNotificacao,
   usuariosSistema,
+  loadingUsuarios = false,
+  erroUsuarios = null,
   onSalvarEmails,
   onAdicionarUsuario,
   onRemoverUsuario,
@@ -27,6 +33,8 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
   const [nomeUser, setNomeUser] = useState('');
   const [emailUser, setEmailUser] = useState('');
   const [roleUser, setRoleUser] = useState<'ADMIN' | 'USER'>('USER');
+  const [salvandoUsuario, setSalvandoUsuario] = useState(false);
+  const [usuarioFeedback, setUsuarioFeedback] = useState<{ tipo: 'sucesso' | 'erro'; texto: string } | null>(null);
 
   const isReadOnly = userRole === 'USER';
 
@@ -50,9 +58,9 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
     onSalvarEmails(novaLista);
   };
 
-  const handleCriarUsuario = (e: React.FormEvent) => {
+  const handleCriarUsuario = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (isReadOnly) return;
+    if (isReadOnly || salvandoUsuario) return;
 
     if (!nomeUser.trim() || !emailUser.trim() || !emailUser.includes('@')) return;
 
@@ -61,12 +69,36 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
       nome: nomeUser.trim(),
       email: emailUser.trim().toLowerCase(),
       role: roleUser,
+      status: 'PENDENTE',
     };
 
-    onAdicionarUsuario(novo);
-    setNomeUser('');
-    setEmailUser('');
-    setRoleUser('USER');
+    setSalvandoUsuario(true);
+    setUsuarioFeedback(null);
+    try {
+      const result = await onAdicionarUsuario(novo);
+      if (result && result.error) {
+        setUsuarioFeedback({ tipo: 'erro', texto: result.error });
+        return;
+      }
+      setNomeUser('');
+      setEmailUser('');
+      setRoleUser('USER');
+      setUsuarioFeedback({
+        tipo: 'sucesso',
+        texto: 'E-mail Google autorizado no tenant. O acesso é ativado automaticamente no login com Google.',
+      });
+    } finally {
+      setSalvandoUsuario(false);
+    }
+  };
+
+  const handleExcluirUsuario = async (usr: UserAccount) => {
+    if (isReadOnly) return;
+    setUsuarioFeedback(null);
+    const result = await onRemoverUsuario(usr.id);
+    if (result && result.error) {
+      setUsuarioFeedback({ tipo: 'erro', texto: result.error });
+    }
   };
 
   if (isReadOnly) {
@@ -144,10 +176,41 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
 
       {/* Seção 2: Gerenciamento de Usuários (ADMIN e USER) */}
       <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-4">
-        <h3 className="text-sm font-bold uppercase tracking-wider text-slate-800 flex items-center gap-2">
-          <Users className="w-4 h-4 text-indigo-600" />
-          Gerenciamento de Usuários do Sistema
+        <h3 className="text-sm font-bold uppercase tracking-wider text-slate-800 flex items-center justify-between gap-2">
+          <span className="flex items-center gap-2">
+            <Users className="w-4 h-4 text-indigo-600" />
+            Contas Google Autorizadas no Tenant {tenantName ? `(${tenantName})` : ''}
+          </span>
+          {loadingUsuarios && <Loader2 className="w-4 h-4 animate-spin text-indigo-600" />}
         </h3>
+
+        <p className="text-xs text-slate-500">
+          Cadastre o e-mail Google do colaborador para vinculá-lo automaticamente à cadeia <code className="font-mono">person → user → tenant</code> como <span className="font-semibold">ADMIN</span> ou <span className="font-semibold">USER</span> ao entrar com o Google.
+        </p>
+
+        {erroUsuarios && (
+          <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-lg text-xs font-medium flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            <span>{erroUsuarios}</span>
+          </div>
+        )}
+
+        {usuarioFeedback && (
+          <div
+            className={`p-3 rounded-lg text-xs font-medium flex items-center gap-2 border ${
+              usuarioFeedback.tipo === 'sucesso'
+                ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
+                : 'bg-rose-50 border-rose-200 text-rose-700'
+            }`}
+          >
+            {usuarioFeedback.tipo === 'sucesso' ? (
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
+            ) : (
+              <AlertCircle className="w-4 h-4 shrink-0" />
+            )}
+            <span>{usuarioFeedback.texto}</span>
+          </div>
+        )}
 
         {/* Form para adicionar usuário */}
         <form onSubmit={handleCriarUsuario} className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
@@ -164,11 +227,11 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
           </div>
 
           <div>
-            <label className="block font-bold text-slate-700 mb-1">E-mail de Login *</label>
+            <label className="block font-bold text-slate-700 mb-1">E-mail Google *</label>
             <input
               type="email"
               required
-              placeholder="usuario@empresa.com"
+              placeholder="colaborador@gmail.com"
               className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-slate-900 font-semibold focus:border-indigo-600 outline-none"
               value={emailUser}
               onChange={(e) => setEmailUser(e.target.value)}
@@ -190,10 +253,11 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
           <div className="sm:col-span-3 pt-1">
             <button
               type="submit"
-              className="px-5 py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs uppercase tracking-wider shadow-xs flex items-center gap-1.5"
+              disabled={salvandoUsuario}
+              className="px-5 py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs uppercase tracking-wider shadow-xs flex items-center gap-1.5 disabled:opacity-60"
             >
-              <Plus className="w-4 h-4" />
-              <span>Cadastrar Novo Usuário</span>
+              {salvandoUsuario ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
+              <span>{salvandoUsuario ? 'Salvando...' : 'Autorizar Conta Google'}</span>
             </button>
           </div>
         </form>
@@ -203,37 +267,66 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
           <table className="w-full text-left text-xs">
             <thead className="bg-slate-100 text-slate-600 font-bold uppercase border-b border-slate-200">
               <tr>
-                <th className="p-3">ID</th>
                 <th className="p-3">Nome</th>
-                <th className="p-3">E-mail</th>
+                <th className="p-3">E-mail Google</th>
                 <th className="p-3">Nível Permissão</th>
+                <th className="p-3">Status</th>
                 <th className="p-3 text-right">Ação</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200 font-medium">
-              {usuariosSistema.map((u) => (
-                <tr key={u.id} className="hover:bg-slate-50">
-                  <td className="p-3 font-mono text-slate-400 font-bold">{u.id}</td>
-                  <td className="p-3 font-bold text-slate-900">{u.nome}</td>
-                  <td className="p-3 text-slate-600">{u.email}</td>
-                  <td className="p-3">
-                    <span className={`px-2 py-0.5 rounded font-bold uppercase text-[10px] ${
-                      u.role === 'ADMIN' ? 'bg-purple-100 text-purple-700 border border-purple-200' : 'bg-blue-100 text-blue-700 border border-blue-200'
-                    }`}>
-                      {u.role}
-                    </span>
-                  </td>
-                  <td className="p-3 text-right">
-                    <button
-                      onClick={() => onRemoverUsuario(u.id)}
-                      className="p-1 text-slate-400 hover:text-rose-600 rounded hover:bg-rose-50"
-                      title="Excluir Usuário"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
+              {usuariosSistema.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="p-4 text-center text-slate-500">
+                    Nenhum usuário interno autorizado ainda.
                   </td>
                 </tr>
-              ))}
+              ) : (
+                usuariosSistema.map((u) => {
+                  const cannotDelete = u.role === 'SUPER USER' && userRole !== 'SUPER USER';
+                  return (
+                    <tr key={u.id} className="hover:bg-slate-50">
+                      <td className="p-3 font-bold text-slate-900">{u.nome}</td>
+                      <td className="p-3 text-slate-600">{u.email}</td>
+                      <td className="p-3">
+                        <span
+                          className={`px-2 py-0.5 rounded font-bold uppercase text-[10px] ${
+                            u.role === 'SUPER USER'
+                              ? 'bg-amber-100 text-amber-800 border border-amber-200'
+                              : u.role === 'ADMIN'
+                              ? 'bg-purple-100 text-purple-700 border border-purple-200'
+                              : 'bg-blue-100 text-blue-700 border border-blue-200'
+                          }`}
+                        >
+                          {u.role}
+                        </span>
+                      </td>
+                      <td className="p-3">
+                        <span
+                          className={`px-2 py-0.5 rounded font-bold uppercase text-[10px] ${
+                            u.status === 'PENDENTE'
+                              ? 'bg-slate-100 text-slate-600 border border-slate-200'
+                              : 'bg-emerald-100 text-emerald-700 border border-emerald-200'
+                          }`}
+                        >
+                          {u.status === 'PENDENTE' ? 'Aguardando 1º login' : 'Ativo'}
+                        </span>
+                      </td>
+                      <td className="p-3 text-right">
+                        <button
+                          type="button"
+                          onClick={() => handleExcluirUsuario(u)}
+                          disabled={cannotDelete}
+                          className="p-1 text-slate-400 hover:text-rose-600 rounded hover:bg-rose-50 disabled:opacity-30 disabled:cursor-not-allowed"
+                          title={cannotDelete ? 'Apenas SUPER USER pode remover SUPER USER' : 'Remover acesso'}
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
             </tbody>
           </table>
         </div>

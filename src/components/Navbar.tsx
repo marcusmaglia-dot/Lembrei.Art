@@ -1,5 +1,17 @@
 import React from 'react';
-import { BookMarked, HardDriveDownload, SlidersHorizontal, ShoppingBag, Sparkles, Globe, LogOut, LayoutDashboard, Ticket, Settings, BellRing, MessageSquare } from 'lucide-react';
+import {
+  HardDriveDownload,
+  SlidersHorizontal,
+  ShoppingBag,
+  Sparkles,
+  LogOut,
+  LogIn,
+  LayoutDashboard,
+  Ticket,
+  Settings,
+  BellRing,
+  MessageSquare,
+} from 'lucide-react';
 import { UserRole } from '../types';
 
 interface NavbarProps {
@@ -9,6 +21,11 @@ interface NavbarProps {
   qtdOportunidadesUpsell: number;
   userRole: UserRole;
   userEmail?: string;
+  userName?: string;
+  userAvatarUrl?: string | null;
+  tenantName?: string;
+  isAuthenticated?: boolean;
+  authLoading?: boolean;
   abaAdminAtiva?: string;
   onSelectAbaAdmin?: (aba: string) => void;
   onAbrirInstalador: () => void;
@@ -25,6 +42,11 @@ export const Navbar: React.FC<NavbarProps> = ({
   qtdOportunidadesUpsell,
   userRole,
   userEmail,
+  userName,
+  userAvatarUrl,
+  tenantName,
+  isAuthenticated = false,
+  authLoading = false,
   abaAdminAtiva = 'dashboard',
   onSelectAbaAdmin,
   onAbrirInstalador,
@@ -34,6 +56,8 @@ export const Navbar: React.FC<NavbarProps> = ({
   onLogoutClick,
 }) => {
   const isCliente = userRole === 'CLIENTE';
+  const displayName = userName || userEmail || 'Conta Google';
+  const avatarInitial = displayName.trim().charAt(0).toUpperCase() || 'U';
 
   return (
     <header className="sticky top-0 z-40 bg-slate-900 text-white border-b border-slate-800 shadow-md">
@@ -120,11 +144,11 @@ export const Navbar: React.FC<NavbarProps> = ({
 
         {/* Right Section Actions */}
         <div className="flex items-center gap-2 sm:gap-4">
-          {/* Subdomain Indicator - Hidden for CLIENTE */}
+          {/* Subdomain / Tenant Indicator - Hidden for CLIENTE */}
           {!isCliente && (
             <div className="hidden lg:flex flex-col items-end">
               <span className="text-[10px] text-slate-400 uppercase font-bold tracking-widest leading-none mb-1">
-                Subdomínio Ativo
+                {tenantName ? `Tenant: ${tenantName}` : 'Subdomínio Ativo'}
               </span>
               <input
                 type="text"
@@ -184,16 +208,49 @@ export const Navbar: React.FC<NavbarProps> = ({
             </button>
           )}
 
-          {/* Auth Login / Logout Button - Botão de Área Restrita removido das telas públicas de cliente */}
-          {!isCliente && (
+          {/* Google OAuth Login / Session Controls */}
+          {!authLoading && !isAuthenticated && onLoginClick && (
+            <button
+              id="btn-nav-google-login"
+              type="button"
+              onClick={onLoginClick}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-100 transition-colors cursor-pointer"
+            >
+              <LogIn className="w-3.5 h-3.5 text-indigo-400" />
+              <span>Entrar com Google</span>
+            </button>
+          )}
+
+          {isAuthenticated && (
             <div className="flex items-center gap-2">
-              <span className="hidden sm:inline-block px-2 py-0.5 bg-indigo-950 text-indigo-300 text-[10px] font-bold rounded border border-indigo-700 uppercase">
-                {userRole}
-              </span>
+              <div
+                className="hidden sm:flex items-center gap-2 px-2 py-1 rounded-lg bg-slate-800/90 border border-slate-700"
+                title={userEmail || displayName}
+              >
+                {userAvatarUrl ? (
+                  <img
+                    src={userAvatarUrl}
+                    alt={displayName}
+                    className="w-5 h-5 rounded-full object-cover"
+                    referrerPolicy="no-referrer"
+                  />
+                ) : (
+                  <span className="w-5 h-5 rounded-full bg-indigo-600 text-white text-[10px] font-bold flex items-center justify-center">
+                    {avatarInitial}
+                  </span>
+                )}
+                <span className="text-xs text-slate-200 font-medium max-w-32 truncate">
+                  {displayName}
+                </span>
+                <span className="px-1.5 py-0.5 bg-indigo-950 text-indigo-300 text-[10px] font-bold rounded border border-indigo-700 uppercase">
+                  {userRole}
+                </span>
+              </div>
               <button
+                type="button"
                 onClick={onLogoutClick}
-                className="text-slate-400 hover:text-rose-400 p-1.5 rounded hover:bg-slate-800 transition-colors"
-                title="Sair da Área Restrita"
+                className="text-slate-400 hover:text-rose-400 p-1.5 rounded hover:bg-slate-800 transition-colors cursor-pointer"
+                title="Sair da conta Google"
               >
                 <LogOut className="w-4 h-4" />
               </button>

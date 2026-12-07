@@ -63,7 +63,11 @@ CREATE TABLE IF NOT EXISTS affiliate_referrals (
 );
 
 -- 4. Coupon Program
-CREATE TYPE discount_type AS ENUM ('percentage', 'fixed');
+DO $$ BEGIN
+  CREATE TYPE discount_type AS ENUM ('percentage', 'fixed');
+EXCEPTION
+  WHEN duplicate_object THEN null;
+END $$;
 
 CREATE TABLE IF NOT EXISTS coupons (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -112,11 +116,14 @@ ALTER TABLE referral_rewards ENABLE ROW LEVEL SECURITY;
 
 -- Basic Policies (Adjust according to specific roles)
 -- Example: Allow users to view their own orders
+DROP POLICY IF EXISTS "Users can view their own orders" ON orders;
 CREATE POLICY "Users can view their own orders" ON orders
   FOR SELECT USING (auth.uid() = customer_id);
 
+DROP POLICY IF EXISTS "Users can insert their own orders" ON orders;
 CREATE POLICY "Users can insert their own orders" ON orders
   FOR INSERT WITH CHECK (auth.uid() = customer_id);
 
+DROP POLICY IF EXISTS "Anyone can view active products" ON products;
 CREATE POLICY "Anyone can view active products" ON products
   FOR SELECT USING (is_active = true);

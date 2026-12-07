@@ -42,9 +42,53 @@ export type UserRole = 'SUPER USER' | 'ADMIN' | 'USER' | 'CLIENTE';
 
 export interface UserAccount {
   id: string;
+  userId?: string | null;
+  tenantId?: string | null;
   nome: string;
   email: string;
-  role: 'ADMIN' | 'USER';
+  role: 'SUPER USER' | 'ADMIN' | 'USER';
+  status?: 'ATIVO' | 'PENDENTE';
+}
+
+export interface Tenant {
+  id: string;
+  name: string;
+  slug: string | null;
+  subdomain: string | null;
+  owner_id: string | null;
+  is_active: boolean;
+  created_at?: string;
+}
+
+export interface PersonRecord {
+  id: string;
+  tenant_id: string | null;
+  user_id: string | null;
+  person_type: 'PF' | 'PJ';
+  name: string;
+  email: string | null;
+  tenant_ref_id: string | null;
+  is_tenant: boolean;
+  company_id: string | null;
+  is_company: boolean;
+  is_customer: boolean;
+  is_affiliate: boolean;
+  is_employee: boolean;
+  employment_role: string | null;
+  roles: string[];
+  status: 'ATIVO' | 'INATIVO' | 'PENDENTE' | 'BLOQUEADO' | 'ARQUIVADO';
+}
+
+export interface UserProfile {
+  id: string;
+  tenant_id: string | null;
+  person_id: string | null;
+  company_person_id: string | null;
+  email: string | null;
+  full_name: string;
+  avatar_url: string | null;
+  role: UserRole;
+  created_at?: string;
 }
 
 export interface Coupon {
