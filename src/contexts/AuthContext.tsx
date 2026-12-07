@@ -1,8 +1,16 @@
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import type { User } from '@supabase/supabase-js';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import type { Session, User } from '@supabase/supabase-js';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
-import { normalizeUserRole } from '../lib/accessControl';
+import { isAdminRole, normalizeUserRole } from '../lib/accessControl';
+import {
+  disconnectGoogleCalendar as disconnectGoogleCalendarService,
+  getGoogleCalendarStatus,
+  GOOGLE_CALENDAR_SCOPE,
+  saveGoogleCalendarTokens,
+} from '../services/googleCalendarService';
 import type { PersonRecord, Tenant, UserProfile, UserRole } from '../types';
+
+const PENDING_CALENDAR_OAUTH_KEY = 'lembrei_pending_calendar_oauth';
 
 interface EnsureIdentityResult {
   profile?: Partial<UserProfile> | null;
@@ -21,7 +29,13 @@ interface AuthContextValue {
   loading: boolean;
   authError: string | null;
   isConfigured: boolean;
+  googleCalendarConnected: boolean;
+  googleCalendarEmail: string | null;
+  googleCalendarLoading: boolean;
+  googleCalendarError: string | null;
   signInWithGoogle: () => Promise<void>;
+  connectGoogleCalendar: () => Promise<void>;
+  disconnectGoogleCalendar: () => Promise<void>;
   signOut: () => Promise<void>;
   refreshIdentity: () => Promise<void>;
   clearAuthError: () => void;
@@ -37,7 +51,13 @@ const AuthContext = createContext<AuthContextValue>({
   loading: false,
   authError: null,
   isConfigured: isSupabaseConfigured,
+  googleCalendarConnected: false,
+  googleCalendarEmail: null,
+  googleCalendarLoading: false,
+  googleCalendarError: null,
   signInWithGoogle: async () => {},
+  connectGoogleCalendar: async () => {},
+  disconnectGoogleCalendar: async () => {},
   signOut: async () => {},
   refreshIdentity: async () => {},
   clearAuthError: () => {},
@@ -121,6 +141,24 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [tenant, setTenant] = useState<Tenant | null>(null);
   const [loading, setLoading] = useState<boolean>(isSupabaseConfigured);
   const [authError, setAuthError] = useState<string | null>(null);
+  const [googleCalendarConnected, setGoogleCalendarConnected] = useState<boolean>(false);
+  const [googleCalendarEmail, setGoogleCalendarEmail] = useState<string | null>(null);
+  const [googleCalendarLoading, setGoogleCalendarLoading] = useState<boolean>(false);
+  const [googleCalendarError, setGoogleCalendarError] = useState<string | null>(null);
+
+  const pendingProviderTokensRef = useRef<{
+    providerToken: string | null;
+    providerRefreshToken: string | null;
+  }>({ providerToken: null, providerRefreshToken: null });
+
+  const captureProviderTokens = (session: Session | null) => {
+    if (session?.provider_token) {
+      pendingProviderTokensRef.current = {
+        providerToken: session.provider_token,
+        providerRefreshToken: session.provider_refresh_token ?? null,
+      };
+    }
+  };
 
   const loadIdentityChain = useCallback(async (authUser: User) => {
     if (!supabase) return;
@@ -132,15 +170,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (!error && data && typeof data === 'object') {
         const result = data as EnsureIdentityResult;
         if (result.profile) {
-          setProfile({
+          const resolvedProfile: UserProfile = {
             ...fallback,
             ...result.profile,
             id: result.profile.id ?? authUser.id,
             role: normalizeUserRole(result.profile.role),
-          });
+          };
+          setProfile(resolvedProfile);
           setPerson(result.person ?? null);
           setTenant(result.tenant ?? null);
-          return;
+          return { resolvedProfile, resolvedTenant: result.tenant ?? null };
         }
       }
 
@@ -175,27 +214,31 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           setPerson(null);
         }
 
+        let resolvedTenant: Tenant | null = null;
         if (normalizedProfile.tenant_id) {
           const { data: tenantRow } = await supabase
             .from('tenants')
             .select('*')
             .eq('id', normalizedProfile.tenant_id)
             .maybeSingle();
-          setTenant((tenantRow as Tenant) ?? null);
+          resolvedTenant = (tenantRow as Tenant) ?? null;
+          setTenant(resolvedTenant);
         } else {
           setTenant(null);
         }
-        return;
+        return { resolvedProfile: normalizedProfile, resolvedTenant };
       }
 
       setProfile(fallback);
       setPerson(null);
       setTenant(null);
+      return { resolvedProfile: fallback, resolvedTenant: null };
     } catch (err) {
       console.warn('Erro ao carregar cadeia person -> user -> tenant:', err);
       setProfile(fallback);
       setPerson(null);
       setTenant(null);
+      return { resolvedProfile: fallback, resolvedTenant: null };
     }
   }, []);
 
@@ -216,6 +259,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         hashParams.get('error');
 
       if (callbackError) {
+        sessionStorage.removeItem(PENDING_CALENDAR_OAUTH_KEY);
         setAuthError(translateAuthError(decodeURIComponent(callbackError.replace(/\+/g, ' '))));
         cleanOAuthParamsFromUrl();
       }
@@ -230,6 +274,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         if (error) {
           setAuthError(translateAuthError(error.message));
         }
+        captureProviderTokens(session);
         setUser(session?.user ?? null);
         if (!session?.user) {
           setLoading(false);
@@ -247,6 +292,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event, session) => {
       if (!isMounted) return;
+      captureProviderTokens(session);
       const nextUser = session?.user ?? null;
       setUser(nextUser);
 
@@ -259,6 +305,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setProfile(null);
         setPerson(null);
         setTenant(null);
+        setGoogleCalendarConnected(false);
+        setGoogleCalendarEmail(null);
+        setGoogleCalendarError(null);
         setLoading(false);
       }
     });
@@ -269,15 +318,73 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
   }, []);
 
-  // 2. Carrega cadeia person -> user_profiles -> tenant fora do lock de onAuthStateChange
+  // 2. Carrega cadeia person -> user_profiles -> tenant e sincroniza integração do Google Agenda (apenas ADMIN / SUPER USER)
   useEffect(() => {
     if (!user) return;
     let active = true;
     setLoading(true);
 
-    loadIdentityChain(user).finally(() => {
-      if (active) setLoading(false);
-    });
+    loadIdentityChain(user)
+      .then(async (identity) => {
+        if (!active) return;
+
+        const resolvedRole = identity?.resolvedProfile?.role ?? 'CLIENTE';
+        const resolvedTenantId = identity?.resolvedProfile?.tenant_id ?? identity?.resolvedTenant?.id ?? null;
+
+        if (!isAdminRole(resolvedRole)) {
+          sessionStorage.removeItem(PENDING_CALENDAR_OAUTH_KEY);
+          setGoogleCalendarConnected(false);
+          setGoogleCalendarEmail(null);
+          setGoogleCalendarError(null);
+          return;
+        }
+
+        setGoogleCalendarLoading(true);
+        setGoogleCalendarError(null);
+
+        const isPendingCalendar = sessionStorage.getItem(PENDING_CALENDAR_OAUTH_KEY) === '1';
+        const { providerToken, providerRefreshToken } = pendingProviderTokensRef.current;
+
+        if (isPendingCalendar) {
+          sessionStorage.removeItem(PENDING_CALENDAR_OAUTH_KEY);
+          if (providerToken) {
+            const { error: saveErr } = await saveGoogleCalendarTokens({
+              userId: user.id,
+              tenantId: resolvedTenantId,
+              email: user.email ?? identity?.resolvedProfile?.email ?? null,
+              providerToken,
+              providerRefreshToken,
+              scopes: [GOOGLE_CALENDAR_SCOPE],
+            });
+            pendingProviderTokensRef.current = { providerToken: null, providerRefreshToken: null };
+
+            if (!active) return;
+            if (saveErr) {
+              setGoogleCalendarError(
+                `Permissão concedida, mas não foi possível salvar em user_integrations (${saveErr}). Execute a migration 04_user_integrations_google_calendar.sql.`
+              );
+            } else {
+              setGoogleCalendarConnected(true);
+              setGoogleCalendarEmail(user.email ?? identity?.resolvedProfile?.email ?? null);
+            }
+            setGoogleCalendarLoading(false);
+            return;
+          }
+        }
+
+        const { status, error: statusErr } = await getGoogleCalendarStatus(user.id);
+        if (!active) return;
+
+        setGoogleCalendarConnected(status.connected);
+        setGoogleCalendarEmail(status.connectedEmail);
+        if (statusErr && !statusErr.includes('does not exist') && !statusErr.includes('schema cache')) {
+          setGoogleCalendarError(statusErr);
+        }
+        setGoogleCalendarLoading(false);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
 
     return () => {
       active = false;
@@ -290,6 +397,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return;
     }
 
+    sessionStorage.removeItem(PENDING_CALENDAR_OAUTH_KEY);
     setAuthError(null);
     const redirectTo = window.location.origin;
 
@@ -311,7 +419,59 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, []);
 
+  const connectGoogleCalendar = useCallback(async () => {
+    if (!supabase || !isSupabaseConfigured) {
+      setGoogleCalendarError('Supabase não configurado.');
+      return;
+    }
+
+    const currentRole = user ? normalizeUserRole(profile?.role) : 'CLIENTE';
+    if (!user || !isAdminRole(currentRole)) {
+      setGoogleCalendarError('Apenas administradores do tenant podem autorizar a Google Agenda.');
+      return;
+    }
+
+    setGoogleCalendarError(null);
+    setGoogleCalendarLoading(true);
+    sessionStorage.setItem(PENDING_CALENDAR_OAUTH_KEY, '1');
+
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: {
+        redirectTo: window.location.origin,
+        scopes: GOOGLE_CALENDAR_SCOPE,
+        queryParams: {
+          access_type: 'offline',
+          prompt: 'consent',
+          ...(user.email ? { login_hint: user.email } : {}),
+        },
+      },
+    });
+
+    if (error) {
+      sessionStorage.removeItem(PENDING_CALENDAR_OAUTH_KEY);
+      setGoogleCalendarLoading(false);
+      const translated = translateAuthError(error.message);
+      setGoogleCalendarError(translated);
+    }
+  }, [user, profile?.role]);
+
+  const disconnectGoogleCalendar = useCallback(async () => {
+    if (!user) return;
+    setGoogleCalendarLoading(true);
+    setGoogleCalendarError(null);
+    const { error } = await disconnectGoogleCalendarService(user.id);
+    setGoogleCalendarLoading(false);
+    if (error) {
+      setGoogleCalendarError(error);
+      return;
+    }
+    setGoogleCalendarConnected(false);
+    setGoogleCalendarEmail(null);
+  }, [user]);
+
   const signOut = useCallback(async () => {
+    sessionStorage.removeItem(PENDING_CALENDAR_OAUTH_KEY);
     if (supabase && isSupabaseConfigured) {
       const { error } = await supabase.auth.signOut();
       if (error) {
@@ -322,6 +482,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setProfile(null);
     setPerson(null);
     setTenant(null);
+    setGoogleCalendarConnected(false);
+    setGoogleCalendarEmail(null);
+    setGoogleCalendarError(null);
   }, []);
 
   const refreshIdentity = useCallback(async () => {
@@ -348,7 +511,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         loading,
         authError,
         isConfigured: isSupabaseConfigured,
+        googleCalendarConnected,
+        googleCalendarEmail,
+        googleCalendarLoading,
+        googleCalendarError,
         signInWithGoogle,
+        connectGoogleCalendar,
+        disconnectGoogleCalendar,
         signOut,
         refreshIdentity,
         clearAuthError,

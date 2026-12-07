@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { UserRole, UserAccount } from '../types';
-import { Settings, Mail, Users, Plus, Trash2, CheckCircle2, Lock, AlertCircle, Loader2 } from 'lucide-react';
+import { Settings, Mail, Users, Plus, Trash2, CheckCircle2, Lock, AlertCircle, Loader2, Calendar } from 'lucide-react';
 
 interface SettingsPageProps {
   userRole: UserRole;
@@ -9,6 +9,12 @@ interface SettingsPageProps {
   usuariosSistema: UserAccount[];
   loadingUsuarios?: boolean;
   erroUsuarios?: string | null;
+  googleCalendarConnected?: boolean;
+  googleCalendarEmail?: string | null;
+  googleCalendarLoading?: boolean;
+  googleCalendarError?: string | null;
+  onConectarGoogleAgenda?: () => Promise<void> | void;
+  onDesconectarGoogleAgenda?: () => Promise<void> | void;
   onSalvarEmails: (emails: string[]) => void;
   onAdicionarUsuario: (usr: UserAccount) => Promise<{ error?: string | null } | void> | void;
   onRemoverUsuario: (id: string) => Promise<{ error?: string | null } | void> | void;
@@ -21,6 +27,12 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
   usuariosSistema,
   loadingUsuarios = false,
   erroUsuarios = null,
+  googleCalendarConnected = false,
+  googleCalendarEmail = null,
+  googleCalendarLoading = false,
+  googleCalendarError = null,
+  onConectarGoogleAgenda,
+  onDesconectarGoogleAgenda,
   onSalvarEmails,
   onAdicionarUsuario,
   onRemoverUsuario,
@@ -122,6 +134,70 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
           Configurações do Sistema (Acesso ADMIN)
         </div>
         <h2 className="text-2xl font-bold uppercase tracking-tight">E-mails de Recebimento & Gestão de Usuários</h2>
+      </div>
+
+      {/* Seção 0: Integração Google Agenda (Tenant Admin) */}
+      <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-3">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <h3 className="text-sm font-bold uppercase tracking-wider text-slate-800 flex items-center gap-2">
+              <Calendar className="w-4 h-4 text-indigo-600" />
+              Integração Google Agenda (Tenant Admin)
+            </h3>
+            <p className="text-xs text-slate-500">
+              Apenas administradores do tenant ({userRole}) autorizam o escopo <code className="font-mono">calendar</code> na conta Google para gerenciar eventos do sistema.
+            </p>
+            <div className="pt-1 flex items-center gap-2">
+              <span
+                className={`px-2 py-0.5 rounded font-bold uppercase text-[10px] border ${
+                  googleCalendarConnected
+                    ? 'bg-emerald-100 text-emerald-700 border-emerald-200'
+                    : 'bg-amber-100 text-amber-800 border-amber-200'
+                }`}
+              >
+                {googleCalendarConnected ? 'Conectado' : 'Não conectado'}
+              </span>
+              {googleCalendarConnected && googleCalendarEmail && (
+                <span className="text-xs font-medium text-slate-600">{googleCalendarEmail}</span>
+              )}
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            {onConectarGoogleAgenda && (
+              <button
+                type="button"
+                onClick={onConectarGoogleAgenda}
+                disabled={googleCalendarLoading}
+                className="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs uppercase tracking-wider shadow-xs flex items-center gap-1.5 disabled:opacity-60 cursor-pointer"
+              >
+                {googleCalendarLoading ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <Calendar className="w-4 h-4" />
+                )}
+                <span>{googleCalendarConnected ? 'Reconectar Agenda' : 'Autorizar Google Agenda'}</span>
+              </button>
+            )}
+            {googleCalendarConnected && onDesconectarGoogleAgenda && (
+              <button
+                type="button"
+                onClick={onDesconectarGoogleAgenda}
+                disabled={googleCalendarLoading}
+                className="px-3 py-2 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-xs uppercase tracking-wider disabled:opacity-60 cursor-pointer"
+              >
+                Desconectar
+              </button>
+            )}
+          </div>
+        </div>
+
+        {googleCalendarError && (
+          <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-lg text-xs font-medium flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            <span>{googleCalendarError}</span>
+          </div>
+        )}
       </div>
 
       {/* Seção 1: E-mails para envio de pedidos */}

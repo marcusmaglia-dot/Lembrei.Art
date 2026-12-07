@@ -117,6 +117,18 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onFechar }) => {
               </>
             )}
           </button>
+
+          <p className="text-[11px] text-slate-500 text-center leading-relaxed pt-1">
+            Ao continuar, você concorda com nossos{' '}
+            <a href="/terms" className="text-indigo-600 hover:text-indigo-500 underline underline-offset-2 font-medium">
+              Termos de Serviço
+            </a>{' '}
+            e{' '}
+            <a href="/policy" className="text-indigo-600 hover:text-indigo-500 underline underline-offset-2 font-medium">
+              Política de Privacidade
+            </a>
+            .
+          </p>
         </div>
       </div>
     </div>

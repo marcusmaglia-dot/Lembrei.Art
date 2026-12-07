@@ -97,7 +97,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
       email,
       nome,
       endereco,
-      subdominio: subdominio || 'calculadora.artdb.com',
+      subdominio: subdominio || 'www.lembrei.art',
       origem: window.location.origin,
       valorTotalGeral: totalGeral,
       valorTotalCuradoria: totalCuradoria,

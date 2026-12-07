@@ -37,6 +37,7 @@ import {
   ArrowRight,
   Ticket,
   Percent,
+  Calendar,
 } from 'lucide-react';
 
 export default function App() {
@@ -49,6 +50,12 @@ export default function App() {
     isAuthenticated,
     loading: authLoading,
     authError,
+    googleCalendarConnected,
+    googleCalendarEmail,
+    googleCalendarLoading,
+    googleCalendarError,
+    connectGoogleCalendar,
+    disconnectGoogleCalendar,
     clearAuthError,
     signOut,
   } = useAuth();
@@ -60,7 +67,7 @@ export default function App() {
   const [abaAdminAtiva, setAbaAdminAtiva] = useState<string>('dashboard');
 
   // 2. Initial State & Configuration
-  const [subdominio, setSubdominio] = useState<string>('calculadora.lembreiart.com.br');
+  const [subdominio, setSubdominio] = useState<string>('www.lembrei.art');
   const [appsScriptUrl, setAppsScriptUrl] = useState<string>(
     'https://script.google.com/macros/s/AKfycbzCBvHl1HGGrEJFR8suR7MqCtdadQv9W0Qshs4vikde0PZqI2sIntz1cnRCqjDTs5gQPQ/exec'
   );
@@ -700,7 +707,35 @@ export default function App() {
           </div>
         ) : (
           /* ÁREA RESTRITA PROTEGIDA (SUPER USER, ADMIN, USER) */
-          <div>
+          <div className="space-y-4">
+            {isAdminRole(userRole) && !googleCalendarConnected && !googleCalendarLoading && (
+              <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs">
+                <div className="flex items-start gap-3">
+                  <div className="w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+                    <Calendar className="w-4 h-4" />
+                  </div>
+                  <div className="text-xs">
+                    <div className="font-bold text-slate-900 uppercase tracking-wide">
+                      Autorização Pendente: Google Agenda do Tenant
+                    </div>
+                    <p className="text-slate-600 mt-0.5">
+                      Somente administradores do tenant autorizam o acesso ao Google Calendar. Conecte agora para habilitar a sincronização da agenda.
+                    </p>
+                    {googleCalendarError && (
+                      <p className="text-rose-700 font-semibold mt-1">{googleCalendarError}</p>
+                    )}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={connectGoogleCalendar}
+                  className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs uppercase tracking-wider shrink-0 shadow-xs transition-colors cursor-pointer"
+                >
+                  Autorizar Google Agenda
+                </button>
+              </div>
+            )}
+
             {abaAdminAtiva === 'dashboard' && (
               <DashboardKanban
                 userRole={userRole}
@@ -768,6 +803,12 @@ export default function App() {
                 usuariosSistema={usuariosSistema}
                 loadingUsuarios={loadingUsuarios}
                 erroUsuarios={erroUsuarios}
+                googleCalendarConnected={googleCalendarConnected}
+                googleCalendarEmail={googleCalendarEmail}
+                googleCalendarLoading={googleCalendarLoading}
+                googleCalendarError={googleCalendarError}
+                onConectarGoogleAgenda={connectGoogleCalendar}
+                onDesconectarGoogleAgenda={disconnectGoogleCalendar}
                 onSalvarEmails={(emails) => setEmailsNotificacao(emails)}
                 onAdicionarUsuario={async (u) => {
                   const res = await authorizeTenantUser({
@@ -801,6 +842,19 @@ export default function App() {
           </div>
         )}
       </main>
+
+      {/* Institutional Legal Footer */}
+      <footer className="max-w-5xl w-full mx-auto px-4 sm:px-6 pt-8 pb-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500 border-t border-slate-200/80 mt-8">
+        <span>© 2026 Lembrei.Art — Todos os direitos reservados.</span>
+        <nav aria-label="Links legais" className="flex items-center gap-4">
+          <a href="/policy" className="hover:text-indigo-600 underline underline-offset-2 transition-colors">
+            Política de Privacidade
+          </a>
+          <a href="/terms" className="hover:text-indigo-600 underline underline-offset-2 transition-colors">
+            Termos de Serviço
+          </a>
+        </nav>
+      </footer>
 
       {/* Floating Bottom Bar for Checkout */}
       {userRole === 'CLIENTE' && !pedidoConcluido && (

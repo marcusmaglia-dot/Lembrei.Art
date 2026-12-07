@@ -43,7 +43,7 @@ CREATE TRIGGER trg_tenants_updated_at
 
 -- Seed idempotente do tenant padrão
 INSERT INTO public.tenants (name, slug, subdomain)
-VALUES ('Lembrei.Art', 'lembrei-art', 'calculadora.lembreiart.com.br')
+VALUES ('Lembrei.Art', 'lembrei-art', 'www.lembrei.art')
 ON CONFLICT (slug) DO NOTHING;
 
 -- ------------------------------------------------------------------------------

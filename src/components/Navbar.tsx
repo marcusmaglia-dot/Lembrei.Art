@@ -153,7 +153,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               <input
                 type="text"
                 readOnly
-                value={subdominio || 'meu-projeto.artdb.com'}
+                value={subdominio || 'www.lembrei.art'}
                 className="bg-slate-800 border-none text-xs px-2.5 py-0.5 rounded text-indigo-300 w-44 font-mono select-all focus:outline-none"
               />
             </div>
