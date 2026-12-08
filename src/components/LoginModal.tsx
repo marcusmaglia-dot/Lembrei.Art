@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { X, ShieldCheck, AlertCircle, Loader2 } from 'lucide-react';
+import { X, AlertCircle, Loader2 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 
 interface LoginModalProps {
@@ -36,35 +36,23 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onFechar }) => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/80 backdrop-blur-sm animate-fadeIn">
-      <div className="relative w-full max-w-md bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden">
-        <div className="bg-slate-900 p-6 text-white flex justify-between items-center">
-          <div>
-            <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 text-[10px] font-bold uppercase tracking-wider mb-1 border border-indigo-400/30">
-              <ShieldCheck className="w-3 h-3" />
-              Autenticação Segura
-            </div>
-            <h3 className="text-xl font-bold uppercase tracking-tight">Entrar com Google</h3>
-          </div>
-          <button
-            type="button"
-            onClick={onFechar}
-            disabled={loading}
-            className="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center transition-colors disabled:opacity-50"
-            aria-label="Fechar modal de login"
-          >
-            <X className="w-4 h-4" />
-          </button>
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/75 backdrop-blur-sm animate-fadeIn">
+      <div className="relative w-full max-w-sm bg-white rounded-2xl shadow-2xl border border-slate-200 p-6 sm:p-7">
+        <button
+          type="button"
+          onClick={onFechar}
+          disabled={loading}
+          className="absolute right-4 top-4 w-8 h-8 rounded-full text-slate-400 hover:text-slate-600 hover:bg-slate-100 flex items-center justify-center transition-colors disabled:opacity-50 cursor-pointer"
+          aria-label="Fechar"
+        >
+          <X className="w-4 h-4" />
+        </button>
+
+        <div className="text-center mb-6 pt-1">
+          <h3 className="text-lg font-bold text-slate-900 tracking-tight">Lembrei.Art</h3>
         </div>
 
-        <div className="p-6 space-y-4 text-xs">
-          <p className="text-slate-600 leading-relaxed">
-            Use sua conta Google para acessar a plataforma. Clientes entram com o perfil padrão e contas pré-autorizadas da equipe (
-            <span className="font-semibold text-slate-800">SUPER USER</span>,{' '}
-            <span className="font-semibold text-slate-800">ADMIN</span> ou{' '}
-            <span className="font-semibold text-slate-800">USER</span>) acessam o painel do tenant automaticamente.
-          </p>
-
+        <div className="space-y-4 text-xs">
           {!isConfigured && (
             <div className="p-3 bg-amber-50 border border-amber-200 text-amber-800 rounded-xl font-medium flex items-start gap-2">
               <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
@@ -86,12 +74,12 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onFechar }) => {
             type="button"
             onClick={handleGoogleLogin}
             disabled={loading || !isConfigured}
-            className="w-full py-3 px-4 bg-white hover:bg-slate-50 border border-slate-300 rounded-xl text-slate-800 font-bold text-xs sm:text-sm flex items-center justify-center gap-3 shadow-sm transition-all disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
+            className="w-full py-3 px-4 bg-white hover:bg-slate-50 border border-slate-300 rounded-xl text-slate-800 font-semibold text-sm flex items-center justify-center gap-3 shadow-xs transition-all disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
           >
             {loading ? (
               <>
                 <Loader2 className="w-4 h-4 animate-spin text-indigo-600" />
-                <span>Redirecionando para o Google...</span>
+                <span>Redirecionando...</span>
               </>
             ) : (
               <>
@@ -118,7 +106,18 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onFechar }) => {
             )}
           </button>
 
-          <p className="text-[11px] text-slate-500 text-center leading-relaxed pt-1">
+          <div className="text-center">
+            <button
+              type="button"
+              onClick={handleGoogleLogin}
+              disabled={loading || !isConfigured}
+              className="text-xs text-indigo-600 hover:text-indigo-500 underline underline-offset-2 font-medium disabled:opacity-60 cursor-pointer"
+            >
+              Não sou cadastrado
+            </button>
+          </div>
+
+          <p className="text-[11px] text-slate-500 text-center leading-relaxed pt-2 border-t border-slate-100">
             Ao continuar, você concorda com nossos{' '}
             <a href="/terms" className="text-indigo-600 hover:text-indigo-500 underline underline-offset-2 font-medium">
               Termos de Serviço
