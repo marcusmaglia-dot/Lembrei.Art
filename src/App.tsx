@@ -166,6 +166,34 @@ export default function App() {
 
   const persistirPedidoSupabase = async (pedido: PedidoConfirmado) => {
     try {
+      // Se o pedido está evoluindo de um draft (CARRINHO-...) para um pedido oficial (ORD-...),
+      // atualiza a mesma linha no banco em vez de criar uma segunda entidade.
+      if (pedido.draftOrderId && pedido.draftOrderId !== pedido.orderID) {
+        const { data: updatedRows } = await supabase
+          .from('kanban_orders')
+          .update({
+            order_id: pedido.orderID,
+            draft_order_id: pedido.draftOrderId,
+            etapa_kanban: pedido.etapaKanban || 'Orçamento',
+            email: pedido.email || '',
+            nome: pedido.nome || 'Cliente em Potencial',
+            endereco: pedido.endereco || 'Em preenchimento',
+            valor_total_geral: pedido.valorTotalGeral || 0,
+            valor_total_curadoria: pedido.valorTotalCuradoria || 0,
+            qtd_livros_com_curadoria: pedido.qtdLivrosComCuradoria || 0,
+            cupom_aplicado: pedido.cupomAplicado || null,
+            valor_desconto_cupom: pedido.valorDescontoCupom || 0,
+            livros: pedido.livros || [],
+            updated_at: pedido.updatedAt || new Date().toISOString(),
+          })
+          .eq('order_id', pedido.draftOrderId)
+          .select('id');
+
+        if (updatedRows && updatedRows.length > 0) {
+          return;
+        }
+      }
+
       await supabase.rpc('upsert_kanban_order_public', {
         p_order_id: pedido.orderID,
         p_draft_order_id: pedido.draftOrderId || null,
