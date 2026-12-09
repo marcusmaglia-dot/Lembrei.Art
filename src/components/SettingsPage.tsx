@@ -195,7 +195,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                 ) : (
                   <Calendar className="w-4 h-4" />
                 )}
-                <span>{googleCalendarConnected ? 'Reconectar Agenda' : 'Autorizar Google Agenda'}</span>
+                <span>{googleCalendarConnected ? 'Reconectar Agenda' : 'Adicionar Google Agenda'}</span>
               </button>
             )}
             {googleCalendarConnected && onDesconectarGoogleAgenda && (

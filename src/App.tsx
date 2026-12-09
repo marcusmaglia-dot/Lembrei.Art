@@ -898,7 +898,7 @@ export default function App() {
                   onClick={connectGoogleCalendar}
                   className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs uppercase tracking-wider shrink-0 shadow-xs transition-colors cursor-pointer"
                 >
-                  Autorizar Google Agenda
+                  Adicionar Google Agenda
                 </button>
               </div>
             )}
