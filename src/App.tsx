@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { supabase } from './lib/supabase';
 import {
   LivroItem,
   ConfigParametros,
@@ -69,9 +70,7 @@ export default function App() {
 
   // 2. Initial State & Configuration
   const [subdominio, setSubdominio] = useState<string>('www.lembrei.art');
-  const [appsScriptUrl, setAppsScriptUrl] = useState<string>(
-    'https://script.google.com/macros/s/AKfycbzCBvHl1HGGrEJFR8suR7MqCtdadQv9W0Qshs4vikde0PZqI2sIntz1cnRCqjDTs5gQPQ/exec'
-  );
+  const [appsScriptUrl, setAppsScriptUrl] = useState<string>('');
   const [config, setConfig] = useState<ConfigParametros>(CONFIG_PADRAO);
 
   // Discount Coupons DB State
@@ -163,6 +162,74 @@ export default function App() {
       return `CARRINHO-${Date.now().toString().slice(-6)}`;
     }
   });
+
+  const persistirPedidoSupabase = async (pedido: PedidoConfirmado) => {
+    try {
+      await supabase.from('kanban_orders').upsert(
+        {
+          order_id: pedido.orderID,
+          draft_order_id: pedido.draftOrderId || null,
+          etapa_kanban: pedido.etapaKanban || 'Orçamento',
+          email: pedido.email || '',
+          nome: pedido.nome || 'Cliente em Potencial',
+          endereco: pedido.endereco || 'Em preenchimento',
+          valor_total_geral: pedido.valorTotalGeral || 0,
+          valor_total_curadoria: pedido.valorTotalCuradoria || 0,
+          qtd_livros_com_curadoria: pedido.qtdLivrosComCuradoria || 0,
+          cupom_aplicado: pedido.cupomAplicado || null,
+          valor_desconto_cupom: pedido.valorDescontoCupom || 0,
+          livros: pedido.livros || [],
+          updated_at: pedido.updatedAt || new Date().toISOString(),
+        },
+        { onConflict: 'order_id' }
+      );
+    } catch {
+      // Fallback silencioso caso a tabela ainda não exista ou esteja offline
+    }
+  };
+
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    let ativo = true;
+    const carregarPedidosSupabase = async () => {
+      try {
+        const { data, error } = await supabase
+          .from('kanban_orders')
+          .select('*')
+          .order('updated_at', { ascending: false });
+        if (error || !data || !ativo) return;
+
+        const mapeados: PedidoConfirmado[] = data.map((row: Record<string, unknown>) => ({
+          orderID: String(row.order_id),
+          draftOrderId: row.draft_order_id ? String(row.draft_order_id) : undefined,
+          timestamp: String(row.created_at || new Date().toISOString()),
+          updatedAt: String(row.updated_at || row.created_at || new Date().toISOString()),
+          etapaKanban: String(row.etapa_kanban || 'Orçamento'),
+          email: String(row.email || ''),
+          nome: String(row.nome || 'Cliente em Potencial'),
+          endereco: String(row.endereco || 'Em preenchimento'),
+          valorTotalGeral: Number(row.valor_total_geral || 0),
+          valorTotalCuradoria: Number(row.valor_total_curadoria || 0),
+          qtdLivrosComCuradoria: Number(row.qtd_livros_com_curadoria || 0),
+          cupomAplicado: row.cupom_aplicado ? String(row.cupom_aplicado) : undefined,
+          valorDescontoCupom: Number(row.valor_desconto_cupom || 0),
+          livros: Array.isArray(row.livros) ? (row.livros as PedidoConfirmado['livros']) : [],
+        }));
+
+        setPedidosRegistrados((prev) => {
+          const idsRemotos = new Set(mapeados.map((m) => m.orderID));
+          const locaisExtras = prev.filter((p) => !idsRemotos.has(p.orderID));
+          return [...mapeados, ...locaisExtras];
+        });
+      } catch {
+        // ignore
+      }
+    };
+    carregarPedidosSupabase();
+    return () => {
+      ativo = false;
+    };
+  }, [isAuthenticated]);
 
   useEffect(() => {
     try {
@@ -400,6 +467,7 @@ export default function App() {
         };
         const copia = [...prev];
         copia[idx] = atualizado;
+        void persistirPedidoSupabase(atualizado);
         return copia;
       }
 
@@ -420,6 +488,7 @@ export default function App() {
         livros: livrosSnapshot,
       };
 
+      void persistirPedidoSupabase(orderTemp);
       return [orderTemp, ...prev];
     });
   };
@@ -482,6 +551,7 @@ export default function App() {
       // ignore
     }
 
+    void persistirPedidoSupabase(pedidoComEtapa);
     setModalCheckoutAberto(false);
     setPedidoConcluido(pedidoComEtapa);
   };
