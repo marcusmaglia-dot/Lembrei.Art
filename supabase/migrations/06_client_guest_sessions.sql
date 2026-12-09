@@ -295,3 +295,80 @@ $$;
 GRANT EXECUTE ON FUNCTION public.upsert_guest_session(UUID, JSONB, JSONB, TEXT) TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.resolve_guest_checkout_person(UUID, TEXT, TEXT, TEXT, TEXT) TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.merge_guest_session_to_auth(UUID) TO authenticated;
+
+-- 7. RPC: upsert_kanban_order_public
+-- Permite que visitantes anônimos e usuários autenticados gravem/atualizem pedidos no Kanban sem 401 no PostgREST upsert.
+CREATE OR REPLACE FUNCTION public.upsert_kanban_order_public(
+  p_order_id TEXT,
+  p_draft_order_id TEXT DEFAULT NULL,
+  p_etapa_kanban TEXT DEFAULT 'Orçamento',
+  p_email TEXT DEFAULT '',
+  p_nome TEXT DEFAULT 'Cliente em Potencial',
+  p_endereco TEXT DEFAULT 'Em preenchimento',
+  p_valor_total_geral NUMERIC DEFAULT 0,
+  p_valor_total_curadoria NUMERIC DEFAULT 0,
+  p_qtd_livros_com_curadoria INTEGER DEFAULT 0,
+  p_cupom_aplicado TEXT DEFAULT NULL,
+  p_valor_desconto_cupom NUMERIC DEFAULT 0,
+  p_livros JSONB DEFAULT '[]'::jsonb,
+  p_updated_at TIMESTAMPTZ DEFAULT timezone('utc'::text, now())
+)
+RETURNS VOID
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+  IF NULLIF(trim(COALESCE(p_order_id, '')), '') IS NULL THEN
+    RAISE EXCEPTION 'order_id is required';
+  END IF;
+
+  INSERT INTO public.kanban_orders (
+    order_id,
+    draft_order_id,
+    etapa_kanban,
+    email,
+    nome,
+    endereco,
+    valor_total_geral,
+    valor_total_curadoria,
+    qtd_livros_com_curadoria,
+    cupom_aplicado,
+    valor_desconto_cupom,
+    livros,
+    updated_at
+  )
+  VALUES (
+    p_order_id,
+    p_draft_order_id,
+    COALESCE(NULLIF(trim(p_etapa_kanban), ''), 'Orçamento'),
+    COALESCE(p_email, ''),
+    COALESCE(NULLIF(trim(p_nome), ''), 'Cliente em Potencial'),
+    COALESCE(NULLIF(trim(p_endereco), ''), 'Em preenchimento'),
+    COALESCE(p_valor_total_geral, 0),
+    COALESCE(p_valor_total_curadoria, 0),
+    COALESCE(p_qtd_livros_com_curadoria, 0),
+    p_cupom_aplicado,
+    COALESCE(p_valor_desconto_cupom, 0),
+    COALESCE(p_livros, '[]'::jsonb),
+    COALESCE(p_updated_at, timezone('utc'::text, now()))
+  )
+  ON CONFLICT (order_id) DO UPDATE SET
+    draft_order_id = EXCLUDED.draft_order_id,
+    etapa_kanban = EXCLUDED.etapa_kanban,
+    email = EXCLUDED.email,
+    nome = EXCLUDED.nome,
+    endereco = EXCLUDED.endereco,
+    valor_total_geral = EXCLUDED.valor_total_geral,
+    valor_total_curadoria = EXCLUDED.valor_total_curadoria,
+    qtd_livros_com_curadoria = EXCLUDED.qtd_livros_com_curadoria,
+    cupom_aplicado = EXCLUDED.cupom_aplicado,
+    valor_desconto_cupom = EXCLUDED.valor_desconto_cupom,
+    livros = EXCLUDED.livros,
+    updated_at = EXCLUDED.updated_at;
+END;
+$$;
+
+GRANT EXECUTE ON FUNCTION public.upsert_kanban_order_public(
+  TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, NUMERIC, NUMERIC, INTEGER, TEXT, NUMERIC, JSONB, TIMESTAMPTZ
+) TO anon, authenticated;

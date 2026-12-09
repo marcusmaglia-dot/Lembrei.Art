@@ -166,26 +166,23 @@ export default function App() {
 
   const persistirPedidoSupabase = async (pedido: PedidoConfirmado) => {
     try {
-      await supabase.from('kanban_orders').upsert(
-        {
-          order_id: pedido.orderID,
-          draft_order_id: pedido.draftOrderId || null,
-          etapa_kanban: pedido.etapaKanban || 'Orçamento',
-          email: pedido.email || '',
-          nome: pedido.nome || 'Cliente em Potencial',
-          endereco: pedido.endereco || 'Em preenchimento',
-          valor_total_geral: pedido.valorTotalGeral || 0,
-          valor_total_curadoria: pedido.valorTotalCuradoria || 0,
-          qtd_livros_com_curadoria: pedido.qtdLivrosComCuradoria || 0,
-          cupom_aplicado: pedido.cupomAplicado || null,
-          valor_desconto_cupom: pedido.valorDescontoCupom || 0,
-          livros: pedido.livros || [],
-          updated_at: pedido.updatedAt || new Date().toISOString(),
-        },
-        { onConflict: 'order_id' }
-      );
+      await supabase.rpc('upsert_kanban_order_public', {
+        p_order_id: pedido.orderID,
+        p_draft_order_id: pedido.draftOrderId || null,
+        p_etapa_kanban: pedido.etapaKanban || 'Orçamento',
+        p_email: pedido.email || '',
+        p_nome: pedido.nome || 'Cliente em Potencial',
+        p_endereco: pedido.endereco || 'Em preenchimento',
+        p_valor_total_geral: pedido.valorTotalGeral || 0,
+        p_valor_total_curadoria: pedido.valorTotalCuradoria || 0,
+        p_qtd_livros_com_curadoria: pedido.qtdLivrosComCuradoria || 0,
+        p_cupom_aplicado: pedido.cupomAplicado || null,
+        p_valor_desconto_cupom: pedido.valorDescontoCupom || 0,
+        p_livros: pedido.livros || [],
+        p_updated_at: pedido.updatedAt || new Date().toISOString(),
+      });
     } catch {
-      // Fallback silencioso caso a tabela ainda não exista ou esteja offline
+      // Fallback silencioso caso a RPC ainda não exista ou esteja offline
     }
   };
 
