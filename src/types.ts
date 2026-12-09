@@ -36,6 +36,9 @@ export interface ConfigParametros {
   // Curadoria
   valor_curadoria_por_livro: number;
   desconto_progressivo_curadoria: number; // Porcentagem de desconto progressivo para curadorias extras
+
+  // Regras do Kanban / Carrinho
+  dias_expiracao_carrinho?: number; // Dias sem movimentação para remover pedidos do Carrinho automaticamente
 }
 
 export type UserRole = 'SUPER USER' | 'ADMIN' | 'USER' | 'CLIENTE';
@@ -204,6 +207,8 @@ export interface PedidoPayload {
 export interface PedidoConfirmado extends PedidoPayload {
   orderID: string;
   timestamp: string;
+  updatedAt?: string;
+  draftOrderId?: string;
   etapaKanban?: string;
 }
 

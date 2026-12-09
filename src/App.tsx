@@ -143,7 +143,53 @@ export default function App() {
   const [regrasNotificacao, setRegrasNotificacao] = useState<EvolutionNotificationRule[]>([]);
 
   // List of Orders / Registered Pedidos
-  const [pedidosRegistrados, setPedidosRegistrados] = useState<PedidoConfirmado[]>([]);
+  const [pedidosRegistrados, setPedidosRegistrados] = useState<PedidoConfirmado[]>(() => {
+    try {
+      const saved = localStorage.getItem('lembrei_pedidos_registrados');
+      return saved ? (JSON.parse(saved) as PedidoConfirmado[]) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  const [draftOrderId, setDraftOrderId] = useState<string>(() => {
+    try {
+      const existing = sessionStorage.getItem('lembrei_draft_order_id');
+      if (existing) return existing;
+      const created = `CARRINHO-${Date.now().toString().slice(-6)}`;
+      sessionStorage.setItem('lembrei_draft_order_id', created);
+      return created;
+    } catch {
+      return `CARRINHO-${Date.now().toString().slice(-6)}`;
+    }
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('lembrei_pedidos_registrados', JSON.stringify(pedidosRegistrados));
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [pedidosRegistrados]);
+
+  // Limpeza automática de pedidos no Carrinho após X dias sem movimentação
+  useEffect(() => {
+    const dias = config.dias_expiracao_carrinho;
+    if (!dias || dias <= 0) return;
+
+    const limiteMs = dias * 24 * 60 * 60 * 1000;
+    const agora = Date.now();
+
+    setPedidosRegistrados((prev) => {
+      const filtrados = prev.filter((p) => {
+        if ((p.etapaKanban || 'Orçamento') !== 'Carrinho') return true;
+        const ultimaMov = new Date(p.updatedAt || p.timestamp).getTime();
+        if (Number.isNaN(ultimaMov)) return true;
+        return agora - ultimaMov <= limiteMs;
+      });
+      return filtrados.length === prev.length ? prev : filtrados;
+    });
+  }, [config.dias_expiracao_carrinho]);
 
   // Books workspace state
   const [livros, setLivros] = useState<LivroItem[]>([
@@ -306,6 +352,78 @@ export default function App() {
     setCupomMensagem(null);
   };
 
+  const sincronizarCarrinhoNoKanban = (emailOpcional?: string) => {
+    const agora = new Date().toISOString();
+    const emailUsuario = emailOpcional?.trim().toLowerCase() || userEmail.trim().toLowerCase() || '';
+    const nomeUsuario = userName.trim() || 'Cliente em Potencial';
+
+    const livrosSnapshot = (livrosNoCarrinho.length > 0 ? livrosNoCarrinho : livros).map((l) => {
+      const c = calcularLivroCompleto(l.paginas, l.copiasFine, l.copiasPocket, config);
+      return {
+        id: l.id,
+        artista: l.artista || 'Não informado',
+        livro: l.livro || 'Não informado',
+        paginas: l.paginas,
+        copiasFine: l.copiasFine,
+        copiasPocket: l.copiasPocket,
+        subtotal: c.valorTotalLivro,
+        temCuradoria: curadoriaLivroIds.includes(l.id),
+        valorCuradoria: 0,
+        descVolFine: '',
+        numCapFine: 0,
+        artCountFine: 0,
+        descVolPocket: '',
+        numCapPocket: 0,
+        artCountPocket: 0,
+      };
+    });
+
+    setPedidosRegistrados((prev) => {
+      const idx = prev.findIndex(
+        (p) =>
+          (p.draftOrderId === draftOrderId || p.orderID === draftOrderId) &&
+          (p.etapaKanban || 'Orçamento') === 'Carrinho'
+      );
+
+      if (idx >= 0) {
+        const atualizado: PedidoConfirmado = {
+          ...prev[idx],
+          updatedAt: agora,
+          email: emailUsuario || prev[idx].email,
+          nome: nomeUsuario !== 'Cliente em Potencial' ? nomeUsuario : prev[idx].nome,
+          valorTotalGeral: valorTotalCarrinhoComDesconto,
+          valorTotalCuradoria: valorTotalCuradoriaCalculado,
+          qtdLivrosComCuradoria: curadoriaLivroIds.length,
+          cupomAplicado: cupomAplicado?.nome,
+          valorDescontoCupom: valorDescontoCupom,
+          livros: livrosSnapshot,
+        };
+        const copia = [...prev];
+        copia[idx] = atualizado;
+        return copia;
+      }
+
+      const orderTemp: PedidoConfirmado = {
+        orderID: draftOrderId,
+        draftOrderId,
+        timestamp: agora,
+        updatedAt: agora,
+        email: emailUsuario,
+        nome: nomeUsuario,
+        endereco: 'Em preenchimento',
+        valorTotalGeral: valorTotalCarrinhoComDesconto,
+        valorTotalCuradoria: valorTotalCuradoriaCalculado,
+        qtdLivrosComCuradoria: curadoriaLivroIds.length,
+        cupomAplicado: cupomAplicado?.nome,
+        valorDescontoCupom: valorDescontoCupom,
+        etapaKanban: 'Carrinho',
+        livros: livrosSnapshot,
+      };
+
+      return [orderTemp, ...prev];
+    });
+  };
+
   const iniciarCheckout = () => {
     if (livrosNoCarrinho.length === 0) {
       dispararAlerta('Seu carrinho está vazio. Adicione pelo menos um livro para prosseguir.');
@@ -318,53 +436,14 @@ export default function App() {
       return;
     }
 
+    // Atualiza imediatamente o Kanban na etapa Carrinho (cliente logado ou não)
+    sincronizarCarrinhoNoKanban();
     setModalCuradoriaAberto(true);
   };
 
   const handleEmailInseridoParaCarrinho = (emailDigitado: string) => {
     if (!emailDigitado || !emailDigitado.includes('@') || emailDigitado.trim().length < 5) return;
-    const emailClean = emailDigitado.trim().toLowerCase();
-
-    setPedidosRegistrados((prev) => {
-      const existe = prev.find((p) => p.email.toLowerCase() === emailClean);
-      if (existe) return prev;
-
-      const orderTemp: PedidoConfirmado = {
-        orderID: `CARRINHO-${Date.now().toString().slice(-6)}`,
-        timestamp: new Date().toISOString(),
-        email: emailClean,
-        nome: 'Cliente em Potencial',
-        endereco: 'Em preenchimento',
-        valorTotalGeral: valorTotalCarrinhoComDesconto,
-        valorTotalCuradoria: valorTotalCuradoriaCalculado,
-        qtdLivrosComCuradoria: curadoriaLivroIds.length,
-        cupomAplicado: cupomAplicado?.nome,
-        valorDescontoCupom: valorDescontoCupom,
-        etapaKanban: 'Carrinho',
-        livros: (livrosNoCarrinho.length > 0 ? livrosNoCarrinho : livros).map((l) => {
-          const c = calcularLivroCompleto(l.paginas, l.copiasFine, l.copiasPocket, config);
-          return {
-            id: l.id,
-            artista: l.artista || 'Não informado',
-            livro: l.livro || 'Não informado',
-            paginas: l.paginas,
-            copiasFine: l.copiasFine,
-            copiasPocket: l.copiasPocket,
-            subtotal: c.valorTotalLivro,
-            temCuradoria: curadoriaLivroIds.includes(l.id),
-            valorCuradoria: 0,
-            descVolFine: '',
-            numCapFine: 0,
-            artCountFine: 0,
-            descVolPocket: '',
-            numCapPocket: 0,
-            artCountPocket: 0,
-          };
-        }),
-      };
-
-      return [orderTemp, ...prev];
-    });
+    sincronizarCarrinhoNoKanban(emailDigitado);
   };
 
   const handleConfirmarCuradoria = (selecionadosIds: number[], totalCuradoria: number) => {
@@ -375,16 +454,33 @@ export default function App() {
   };
 
   const handlePedidoConcluido = (dados: PedidoConfirmado) => {
+    const agora = new Date().toISOString();
     const pedidoComEtapa: PedidoConfirmado = {
       ...dados,
+      draftOrderId,
+      updatedAt: agora,
       etapaKanban: 'Orçamento',
     };
 
     setPedidosRegistrados((prev) => {
-      // Se já existia uma entrada temporária de carrinho para esse email, substitui pelo pedido oficial em Orçamento
-      const filtrado = prev.filter((p) => p.email.toLowerCase() !== dados.email.toLowerCase() || p.etapaKanban !== 'Carrinho');
+      // Remove a entrada de Carrinho correspondente (por draftOrderId ou email) e promove para Orçamento
+      const filtrado = prev.filter(
+        (p) =>
+          p.etapaKanban !== 'Carrinho' ||
+          (p.draftOrderId !== draftOrderId &&
+            p.orderID !== draftOrderId &&
+            (!dados.email || p.email.toLowerCase() !== dados.email.toLowerCase()))
+      );
       return [pedidoComEtapa, ...filtrado];
     });
+
+    const novoDraft = `CARRINHO-${Date.now().toString().slice(-6)}`;
+    setDraftOrderId(novoDraft);
+    try {
+      sessionStorage.setItem('lembrei_draft_order_id', novoDraft);
+    } catch {
+      // ignore
+    }
 
     setModalCheckoutAberto(false);
     setPedidoConcluido(pedidoComEtapa);
@@ -812,6 +908,10 @@ export default function App() {
                 onConectarGoogleAgenda={connectGoogleCalendar}
                 onDesconectarGoogleAgenda={disconnectGoogleCalendar}
                 onSalvarEmails={(emails) => setEmailsNotificacao(emails)}
+                diasExpiracaoCarrinho={config.dias_expiracao_carrinho ?? 7}
+                onSalvarDiasExpiracaoCarrinho={(dias) =>
+                  setConfig((prev) => ({ ...prev, dias_expiracao_carrinho: dias }))
+                }
                 onAdicionarUsuario={async (u) => {
                   const res = await authorizeTenantUser({
                     nome: u.nome,

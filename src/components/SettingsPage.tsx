@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { UserRole, UserAccount } from '../types';
-import { Settings, Mail, Users, Plus, Trash2, CheckCircle2, Lock, AlertCircle, Loader2, Calendar } from 'lucide-react';
+import { Settings, Mail, Users, Plus, Trash2, CheckCircle2, Lock, AlertCircle, Loader2, Calendar, Clock } from 'lucide-react';
 
 interface SettingsPageProps {
   userRole: UserRole;
@@ -19,6 +19,8 @@ interface SettingsPageProps {
   onSalvarEmails: (emails: string[]) => void;
   onAdicionarUsuario: (usr: UserAccount) => Promise<{ error?: string | null } | void> | void;
   onRemoverUsuario: (id: string) => Promise<{ error?: string | null } | void> | void;
+  diasExpiracaoCarrinho?: number;
+  onSalvarDiasExpiracaoCarrinho?: (dias: number) => void;
 }
 
 export const SettingsPage: React.FC<SettingsPageProps> = ({
@@ -38,10 +40,14 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
   onSalvarEmails,
   onAdicionarUsuario,
   onRemoverUsuario,
+  diasExpiracaoCarrinho = 7,
+  onSalvarDiasExpiracaoCarrinho,
 }) => {
   const [novoEmailNotif, setNovoEmailNotif] = useState('');
   const [listaEmails, setListaEmails] = useState<string[]>(emailsNotificacao);
   const [sucessoEmailsMsg, setSucessoEmailsMsg] = useState('');
+  const [diasExpiracaoInput, setDiasExpiracaoInput] = useState<number>(diasExpiracaoCarrinho);
+  const [sucessoExpiracaoMsg, setSucessoExpiracaoMsg] = useState('');
 
   // Form novo usuário
   const [nomeUser, setNomeUser] = useState('');
@@ -420,6 +426,54 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
           </table>
         </div>
       </div>
+
+      {/* Regras do Kanban / Carrinho */}
+      {onSalvarDiasExpiracaoCarrinho && (
+        <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-4">
+          <div className="flex items-center gap-3 pb-3 border-b border-slate-100">
+            <Clock className="w-5 h-5 text-amber-600" />
+            <div>
+              <h3 className="font-bold text-slate-900">Limpeza Automática do Carrinho</h3>
+              <p className="text-xs text-slate-500">
+                Remove automaticamente pedidos na etapa <strong>Carrinho</strong> após X dias sem movimentação.
+                Pedidos em Orçamento ou Pedido confirmado$$ não são afetados.
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-end gap-3">
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1">
+                Dias sem movimentação (0 = desativado)
+              </label>
+              <input
+                type="number"
+                min={0}
+                max={365}
+                value={diasExpiracaoInput}
+                onChange={(e) => setDiasExpiracaoInput(Math.max(0, Number(e.target.value) || 0))}
+                className="w-36 px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500"
+              />
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                onSalvarDiasExpiracaoCarrinho(diasExpiracaoInput);
+                setSucessoExpiracaoMsg('Regra salva com sucesso!');
+                setTimeout(() => setSucessoExpiracaoMsg(''), 3000);
+              }}
+              className="px-4 py-2 rounded-xl bg-slate-900 text-white text-sm font-bold hover:bg-slate-800 cursor-pointer"
+            >
+              Salvar Regra
+            </button>
+            {sucessoExpiracaoMsg && (
+              <span className="text-xs font-bold text-emerald-600 flex items-center gap-1">
+                <CheckCircle2 className="w-4 h-4" />
+                {sucessoExpiracaoMsg}
+              </span>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 };

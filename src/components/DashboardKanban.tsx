@@ -11,7 +11,11 @@ import {
   CheckCircle2,
   ArrowRight,
   TrendingUp,
+  AlertTriangle,
+  Lock,
 } from 'lucide-react';
+
+const PROTECTED_STATUSES = ['Carrinho', 'Orçamento', 'Pedido confirmado$$'];
 
 interface DashboardKanbanProps {
   userRole: UserRole;
@@ -33,8 +37,46 @@ export const DashboardKanban: React.FC<DashboardKanbanProps> = ({
   onIrParaNotificacoes,
 }) => {
   const [novaEtapaNome, setNovaEtapaNome] = useState('');
+  const [pendingMove, setPendingMove] = useState<{
+    orderID: string;
+    fromStage: string;
+    toStage: string;
+  } | null>(null);
+  const [confirmInput, setConfirmInput] = useState('');
+  const [bloqueioMsg, setBloqueioMsg] = useState<string | null>(null);
 
   const isSuperUser = userRole === 'SUPER USER';
+  const isAdmin = userRole === 'ADMIN' || userRole === 'SUPER USER';
+
+  const handleSolicitarMovimentacao = (orderID: string, fromStage: string, toStage: string) => {
+    if (fromStage === toStage) return;
+
+    const envolveProtegido =
+      PROTECTED_STATUSES.includes(fromStage) || PROTECTED_STATUSES.includes(toStage);
+
+    if (envolveProtegido) {
+      if (!isAdmin) {
+        setBloqueioMsg(
+          `Os status "${PROTECTED_STATUSES.join('", "')}" são gerenciados automaticamente e só podem ser alterados manualmente por administradores.`
+        );
+        return;
+      }
+      setPendingMove({ orderID, fromStage, toStage });
+      setConfirmInput('');
+      return;
+    }
+
+    onMoverPedidoEtapa(orderID, toStage);
+  };
+
+  const handleConfirmarMovimentacaoAdmin = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!pendingMove) return;
+    if (confirmInput.trim() !== pendingMove.toStage) return;
+    onMoverPedidoEtapa(pendingMove.orderID, pendingMove.toStage);
+    setPendingMove(null);
+    setConfirmInput('');
+  };
 
   // Cálculos de resumo no topo
   const totalPedidos = pedidos.length;
@@ -207,16 +249,26 @@ export const DashboardKanban: React.FC<DashboardKanbanProps> = ({
                         </div>
 
                         {/* Mover Etapa Dropdown */}
-                        <div className="pt-2 border-t border-slate-100 flex items-center justify-between">
-                          <span className="text-[10px] text-slate-400 uppercase font-bold">Mover para:</span>
+                        <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+                          <span className="text-[10px] text-slate-400 uppercase font-bold flex items-center gap-1">
+                            {PROTECTED_STATUSES.includes(etapa.nome) && (
+                              <Lock className="w-3 h-3 text-amber-500" title="Status automático protegido" />
+                            )}
+                            Mover para:
+                          </span>
                           <select
-                            className="bg-slate-50 border border-slate-300 text-[11px] font-bold rounded px-2 py-1 text-slate-700 outline-none"
+                            className="bg-slate-50 border border-slate-300 text-[11px] font-bold rounded px-2 py-1 text-slate-700 outline-none disabled:opacity-50 disabled:cursor-not-allowed"
                             value={etapa.nome}
-                            onChange={(e) => onMoverPedidoEtapa(p.orderID, e.target.value)}
+                            disabled={!isAdmin && PROTECTED_STATUSES.includes(etapa.nome)}
+                            onChange={(e) => handleSolicitarMovimentacao(p.orderID, etapa.nome, e.target.value)}
                           >
-                            {etapas.map((e) => (
-                              <option key={e.id} value={e.nome}>
-                                {e.nome}
+                            {etapas.map((et) => (
+                              <option
+                                key={et.id}
+                                value={et.nome}
+                                disabled={!isAdmin && PROTECTED_STATUSES.includes(et.nome) && et.nome !== etapa.nome}
+                              >
+                                {et.nome}
                               </option>
                             ))}
                           </select>
@@ -230,6 +282,86 @@ export const DashboardKanban: React.FC<DashboardKanbanProps> = ({
           })}
         </div>
       </div>
+
+      {/* Aviso de Bloqueio para Não-Admins */}
+      {bloqueioMsg && (
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+            <div className="flex items-center gap-3 text-amber-600">
+              <Lock className="w-6 h-6 shrink-0" />
+              <h3 className="font-bold text-lg text-slate-900">Status Protegido</h3>
+            </div>
+            <p className="text-sm text-slate-600">{bloqueioMsg}</p>
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={() => setBloqueioMsg(null)}
+                className="px-4 py-2 rounded-xl bg-slate-900 text-white text-sm font-bold hover:bg-slate-800 cursor-pointer"
+              >
+                Entendi
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal de Confirmação Digitada para Admins */}
+      {pendingMove && (
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <form
+            onSubmit={handleConfirmarMovimentacaoAdmin}
+            className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-amber-300 space-y-4"
+          >
+            <div className="flex items-center gap-3 text-amber-600">
+              <AlertTriangle className="w-6 h-6 shrink-0" />
+              <h3 className="font-bold text-lg text-slate-900">Alteração Manual de Status Protegido</h3>
+            </div>
+            <p className="text-sm text-slate-600">
+              Você está prestes a mover manualmente o pedido{' '}
+              <span className="font-mono font-bold text-slate-800">#{pendingMove.orderID}</span> de{' '}
+              <span className="font-bold text-slate-800">{pendingMove.fromStage}</span> para{' '}
+              <span className="font-bold text-amber-700">{pendingMove.toStage}</span>.
+            </p>
+            <p className="text-xs text-slate-500">
+              Os status <strong>Carrinho</strong>, <strong>Orçamento</strong> e{' '}
+              <strong>Pedido confirmado$$</strong> são normalmente alterados automaticamente pelo sistema.
+              Para confirmar esta alteração manual, digite exatamente o status de destino abaixo:
+            </p>
+            <div className="space-y-1">
+              <label className="block text-xs font-bold text-slate-700">
+                Digite: <span className="font-mono text-amber-700 select-all">{pendingMove.toStage}</span>
+              </label>
+              <input
+                type="text"
+                autoFocus
+                value={confirmInput}
+                onChange={(e) => setConfirmInput(e.target.value)}
+                placeholder={pendingMove.toStage}
+                className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-amber-500"
+              />
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setPendingMove(null);
+                  setConfirmInput('');
+                }}
+                className="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 text-sm font-bold hover:bg-slate-50 cursor-pointer"
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                disabled={confirmInput.trim() !== pendingMove.toStage}
+                className="px-4 py-2 rounded-xl bg-amber-600 text-white text-sm font-bold hover:bg-amber-500 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+              >
+                Confirmar Alteração
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </div>
   );
 };
