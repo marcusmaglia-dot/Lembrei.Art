@@ -108,6 +108,30 @@ export async function disconnectGoogleCalendar(userId: string): Promise<{ error:
     return { error: 'Supabase não configurado.' };
   }
 
+  const { data: existing } = await supabase
+    .from('user_integrations')
+    .select('credentials')
+    .eq('user_id', userId)
+    .eq('provider', PROVIDER_KEY)
+    .maybeSingle();
+
+  const creds = (existing?.credentials && typeof existing.credentials === 'object'
+    ? existing.credentials
+    : {}) as Record<string, unknown>;
+  const accessToken = typeof creds.access_token === 'string' ? creds.access_token : null;
+  const calendarId = typeof creds.calendar_id === 'string' ? creds.calendar_id : null;
+
+  if (accessToken && calendarId) {
+    try {
+      await fetch(`${GOOGLE_CALENDAR_API_BASE}/calendars/${encodeURIComponent(calendarId)}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${accessToken}` },
+      });
+    } catch {
+      // Prossegue com a desconexão local mesmo se a chamada ao Google falhar
+    }
+  }
+
   const { error } = await supabase
     .from('user_integrations')
     .update({
