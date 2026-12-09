@@ -13,6 +13,7 @@ import {
 import { useAuth } from './contexts/AuthContext';
 import { isAdminRole } from './lib/accessControl';
 import { authorizeTenantUser, listTenantUsers, removeTenantUser } from './services/tenantUsersService';
+import { resolveCheckoutPerson, syncGuestPreferences } from './services/clientSessionService';
 import { CONFIG_PADRAO, calcularLivroCompleto, gerarOportunidadesUpsell } from './utils/calculator';
 import { Navbar } from './components/Navbar';
 import { BookCard } from './components/BookCard';
@@ -513,6 +514,7 @@ export default function App() {
   const handleEmailInseridoParaCarrinho = (emailDigitado: string) => {
     if (!emailDigitado || !emailDigitado.includes('@') || emailDigitado.trim().length < 5) return;
     sincronizarCarrinhoNoKanban(emailDigitado);
+    void resolveCheckoutPerson({ email: emailDigitado });
   };
 
   const handleConfirmarCuradoria = (selecionadosIds: number[], totalCuradoria: number) => {
@@ -551,6 +553,10 @@ export default function App() {
       // ignore
     }
 
+    if (dados.email) {
+      void resolveCheckoutPerson({ email: dados.email });
+    }
+    void syncGuestPreferences({ lastOrderId: pedidoComEtapa.orderID }, livros);
     void persistirPedidoSupabase(pedidoComEtapa);
     setModalCheckoutAberto(false);
     setPedidoConcluido(pedidoComEtapa);

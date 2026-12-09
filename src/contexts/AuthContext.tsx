@@ -3,6 +3,7 @@ import type { Session, User } from '@supabase/supabase-js';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import { isAdminRole, normalizeUserRole } from '../lib/accessControl';
 import { formatOAuthConfigHint, resolveOAuthRedirectUrl } from '../lib/oauthRedirect';
+import { mergeGuestSessionOnLogin } from '../services/clientSessionService';
 import {
   disconnectGoogleCalendar as disconnectGoogleCalendarService,
   ensureLembreiArtCalendar,
@@ -180,6 +181,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const fallback = buildFallbackProfile(authUser);
 
     try {
+      void mergeGuestSessionOnLogin();
       const { data, error } = await supabase.rpc('ensure_user_identity');
       if (!error && data && typeof data === 'object') {
         const result = data as EnsureIdentityResult;
