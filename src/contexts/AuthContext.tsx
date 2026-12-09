@@ -2,6 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useRef, useSt
 import type { Session, User } from '@supabase/supabase-js';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import { isAdminRole, normalizeUserRole } from '../lib/accessControl';
+import { formatOAuthConfigHint, resolveOAuthRedirectUrl } from '../lib/oauthRedirect';
 import {
   disconnectGoogleCalendar as disconnectGoogleCalendarService,
   getGoogleCalendarStatus,
@@ -74,7 +75,15 @@ function translateAuthError(rawMessage: string): string {
     return 'Login cancelado ou acesso negado na conta Google.';
   }
   if (lower.includes('redirect_uri_mismatch')) {
-    return 'URI de redirecionamento OAuth divergente. Verifique as Redirect URLs no Supabase e no Google Cloud Console.';
+    return `URI de redirecionamento OAuth divergente. ${formatOAuthConfigHint()}`;
+  }
+  if (
+    lower.includes('code verifier') ||
+    lower.includes('code_verifier') ||
+    lower.includes('flow_state') ||
+    lower.includes('bad_oauth_state')
+  ) {
+    return `Sessão PKCE de retorno OAuth inválida ou expirada entre domínios. ${formatOAuthConfigHint()}`;
   }
   if (lower.includes('invalid_client') || lower.includes('unauthorized_client')) {
     return 'Client ID ou Client Secret do Google inválido nas configurações do Supabase.';
@@ -399,7 +408,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     sessionStorage.removeItem(PENDING_CALENDAR_OAUTH_KEY);
     setAuthError(null);
-    const redirectTo = window.location.origin;
+    const redirectTo = resolveOAuthRedirectUrl({
+      currentOrigin: typeof window !== 'undefined' ? window.location.origin : undefined,
+      configuredAppUrl: import.meta.env.VITE_APP_URL,
+    });
 
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
@@ -435,10 +447,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setGoogleCalendarLoading(true);
     sessionStorage.setItem(PENDING_CALENDAR_OAUTH_KEY, '1');
 
+    const redirectTo = resolveOAuthRedirectUrl({
+      currentOrigin: typeof window !== 'undefined' ? window.location.origin : undefined,
+      configuredAppUrl: import.meta.env.VITE_APP_URL,
+    });
+
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {
-        redirectTo: window.location.origin,
+        redirectTo,
         scopes: GOOGLE_CALENDAR_SCOPE,
         queryParams: {
           access_type: 'offline',

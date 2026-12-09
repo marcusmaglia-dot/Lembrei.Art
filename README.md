@@ -1,9 +1,9 @@
 # Lembrei.Art — Calculadora de Livros com Upsell e Instalador
 
-Aplicação web em React + TypeScript para orçamento dinâmico de livros **Fine.Art (30×30)** e **Pocket (21×21)**, com motor de recomendações de **upsell por faixas de desconto**, contratação de **curadoria** no checkout, painel administrativo (Kanban de pedidos, cupons, notificações e parâmetros) e gerador de backend **Google Apps Script** para integração com Google Drive e Google Sheets.
+Aplicação web em React + TypeScript para orçamento dinâmico de livros **Fine.Art (30×30)** e **Pocket (21×21)**, com motor de recomendações de **upsell por faixas de desconto**, contratação de **curadoria** no checkout, painel administrativo (Kanban de pedidos, cupons, notificações e parâmetros), autenticação multi-tenant com Google OAuth (Supabase Auth) e gerador de backend **Google Apps Script** para integração com Google Drive e Google Sheets.
 
-> [!WARNING]
-> **Estado atual da branch `main`**: durante a inspeção de código, o build de produção (`npm run build`) e a verificação de tipos (`npm run lint`) falharam devido a alterações incompletas em `src/App.tsx` e falta de importação de tipo em `src/components/LoginModal.tsx`. Veja os detalhes completos em [docs/CODE_INSPECTION_REPORT.md](docs/CODE_INSPECTION_REPORT.md).
+> [!NOTE]
+> **Hospedagem e Autenticação:** A aplicação é publicada na **Vercel** (`vercel.json`) e utiliza **Supabase Auth (plano gratuito)** com fluxo PKCE (`vercel -> Google -> Supabase /auth/v1/callback -> vercel`). O deploy legado via Firebase Hosting foi descontinuado.
 
 ---
 
@@ -38,7 +38,7 @@ Aplicação web em React + TypeScript para orçamento dinâmico de livros **Fine
   - `@google/genai`
   - `express` (listado nas dependências)
   - Google Apps Script (gerado dinamicamente pelo cliente)
-- **Deploy**: Firebase Hosting via GitHub Actions (`.github/workflows/firebase-hosting-merge.yml`)
+- **Deploy**: Vercel (`vercel.json`) + Supabase Auth (plano gratuito)
 
 ---
 
@@ -46,40 +46,56 @@ Aplicação web em React + TypeScript para orçamento dinâmico de livros **Fine
 
 ```text
 .
-├── .github/workflows/
-│   └── firebase-hosting-merge.yml   # CI/CD para Firebase Hosting (branch main)
+├── public/
+│   ├── policy.html                    # Política de Privacidade pública
+│   └── terms.html                     # Termos de Serviço públicos
 ├── supabase/migrations/
-│   └── 01_schema.sql                # Schema inicial PostgreSQL/Supabase com RLS
+│   ├── 01_schema.sql                  # Schema inicial PostgreSQL/Supabase com RLS
+│   ├── 02_rls_policies.sql            # Políticas de segurança multi-perfil
+│   ├── 03_tenants_person_auth.sql     # Cadeia person -> user_profiles -> tenants
+│   └── 04_user_integrations_google_calendar.sql # Integração Google Agenda
 ├── src/
 │   ├── components/
-│   │   ├── BookCard.tsx             # Card de configuração por livro
-│   │   ├── CheckoutModal.tsx        # Modal de finalização de pedido
-│   │   ├── CouponsPage.tsx          # Gestão de cupons
-│   │   ├── CuradoriaModal.tsx       # Seleção de curadoria progressiva
-│   │   ├── DashboardKanban.tsx      # Painel Kanban de pedidos
-│   │   ├── DynamicDiscountModal.tsx # Mensagens dinâmicas de desconto
-│   │   ├── InstallerModal.tsx       # Assistente de instalação Google Drive/GAS
-│   │   ├── LoginModal.tsx           # Autenticação por perfil
-│   │   ├── Navbar.tsx               # Barra de navegação e menus admin
+│   │   ├── BookCard.tsx               # Card de configuração por livro
+│   │   ├── CheckoutModal.tsx          # Modal de finalização de pedido
+│   │   ├── CouponsPage.tsx            # Gestão de cupons
+│   │   ├── CuradoriaModal.tsx         # Seleção de curadoria progressiva
+│   │   ├── DashboardKanban.tsx        # Painel Kanban de pedidos
+│   │   ├── DynamicDiscountModal.tsx   # Mensagens dinâmicas de desconto
+│   │   ├── InstallerModal.tsx         # Assistente de instalação Google Drive/GAS
+│   │   ├── LoginModal.tsx             # Autenticação Google OAuth
+│   │   ├── Navbar.tsx                 # Barra de navegação e menus admin
 │   │   ├── NotificationConfigPage.tsx # Regras de notificação por etapa
-│   │   ├── ParametersModal.tsx      # Editor de parâmetros de cálculo
-│   │   ├── SettingsPage.tsx         # E-mails de notificação e usuários
-│   │   └── UpsellBanner.tsx         # Banner de oportunidades de upsell
+│   │   ├── ParametersModal.tsx        # Editor de parâmetros de cálculo
+│   │   ├── SettingsPage.tsx           # E-mails, equipe e Google Agenda
+│   │   └── UpsellBanner.tsx           # Banner de oportunidades de upsell
+│   ├── contexts/
+│   │   └── AuthContext.tsx            # Sessão Google OAuth (PKCE) e identidade
+│   ├── lib/
+│   │   ├── accessControl.ts           # Helpers de papéis e permissões
+│   │   ├── oauthRedirect.ts           # Resolução segura de origem de retorno OAuth
+│   │   └── supabase.ts                # Cliente Supabase (PKCE)
+│   ├── services/
+│   │   ├── googleCalendarService.ts   # Persistência de tokens/status Google Agenda
+│   │   └── tenantUsersService.ts      # Gestão de usuários autorizados no tenant
 │   ├── utils/
-│   │   ├── calculator.ts            # Regras de precificação, volumes e upsell
-│   │   └── installerGenerator.ts    # Gerador de código Google Apps Script
-│   ├── App.tsx                      # Componente raiz (atualmente com erro — ver relatório)
-│   ├── main.tsx                     # Ponto de entrada React
-│   ├── types.ts                     # Tipos e interfaces TypeScript
-│   └── index.css                    # Estilos globais (Tailwind)
+│   │   ├── calculator.ts              # Regras de precificação, volumes e upsell
+│   │   └── installerGenerator.ts      # Gerador de código Google Apps Script
+│   ├── App.tsx                        # Componente raiz
+│   ├── main.tsx                       # Ponto de entrada React
+│   ├── types.ts                       # Tipos e interfaces TypeScript
+│   └── index.css                      # Estilos globais (Tailwind)
 ├── docs/
-│   ├── ARCHITECTURE.md              # Arquitetura detalhada e regras de negócio
-│   ├── DATABASE.md                  # Documentação do schema Supabase
-│   └── CODE_INSPECTION_REPORT.md    # Relatório da inspeção de código
+│   ├── ARCHITECTURE.md                # Arquitetura detalhada e fluxo OAuth
+│   ├── DATABASE.md                    # Documentação do schema Supabase
+│   ├── CODE_INSPECTION_REPORT.md      # Relatório da inspeção de código
+│   ├── implementation_plan/           # Planos técnicos (/git360)
+│   └── prd/                           # PRDs de funcionalidades (/git360)
 ├── index.html
 ├── metadata.json
 ├── package.json
 ├── tsconfig.json
+├── vercel.json
 └── vite.config.ts
 ```
 
@@ -121,9 +137,24 @@ Para integração com Supabase (conforme `src/App.tsx` e `supabase/migrations/01
 
 ---
 
-## Deploy
+## Deploy & Configuração OAuth (Vercel + Supabase Free)
 
-O workflow `.github/workflows/firebase-hosting-merge.yml` executa `npm ci && npm run build` em todo push na branch `main` e publica a pasta gerada no projeto Firebase `lembreiartapp-243a6`.
+O build e a hospedagem de produção ocorrem automaticamente na **Vercel** conforme [vercel.json](vercel.json) (`npm run build` → `dist/`).
+
+### Fluxo Google OAuth em 2 Saltos
+1. **Google Cloud Console (Authorized Redirect URI):** mantém exclusivamente o callback do Supabase (`https://<PROJECT_REF>.supabase.co/auth/v1/callback`), pois o Supabase guarda o `GOOGLE_OAUTH_CLIENT_SECRET`, executa `on_auth_user_created` e emite o JWT do RLS.
+2. **Supabase Dashboard → Authentication → URL Configuration (100% gratuito no plano Free — não usar Custom Domains):**
+   - **Site URL:** `https://app.lembrei.art`
+   - **Redirect URLs (allowlist):**
+     - `https://app.lembrei.art`
+     - `https://app.lembrei.art/**`
+     - `https://www.lembrei.art`
+     - `https://www.lembrei.art/**`
+     - `https://*.vercel.app/**`
+     - `http://localhost:3000`
+     - `http://localhost:3000/**`
+
+> Sem o domínio da Vercel cadastrado em **Redirect URLs**, o Supabase rejeita o `redirectTo` e cai no fallback `Site URL` (que por padrão de projeto novo aponta para `http://localhost:3000`).
 
 ---
 

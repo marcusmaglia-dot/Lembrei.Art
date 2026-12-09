@@ -4,6 +4,7 @@ dist/
 coverage/
 .vite/
 .vercel/
+.firebase/
 .DS_Store
 *.log
 server.js

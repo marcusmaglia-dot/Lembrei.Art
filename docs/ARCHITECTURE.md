@@ -92,6 +92,34 @@ Os componentes administrativos utilizam quatro níveis de papel:
 | `NotificationConfigPage` | Matriz de notificações (`EvolutionNotificationRule`) por etapa do Kanban e perfil. |
 | `ParametersModal` | Formulário para edição de `ConfigParametros` com suporte a `google.script.run`. |
 | `InstallerModal` | Assistente para configurar subdomínio/pasta e copiar o código Google Apps Script gerado. |
-| `LoginModal` | Modal de login para acesso administrativo. |
-| `SettingsPage` | Gestão de e-mails de notificação e contas de usuários (`UserAccount`). |
+| `LoginModal` | Modal de login Google OAuth (Supabase Auth PKCE). |
+| `SettingsPage` | Gestão de e-mails de notificação, contas autorizadas do tenant e integração Google Agenda. |
+
+---
+
+## 5. Autenticação Google OAuth & Infraestrutura (Vercel + Supabase Free)
+
+A aplicação é servida na **Vercel** (`https://app.lembrei.art`, `https://www.lembrei.art` e previews `*.vercel.app`) e utiliza o **Supabase Auth (plano Free)** no fluxo PKCE de 2 saltos:
+
+```mermaid
+sequenceDiagram
+    participant U as Usuário (Navegador na Vercel)
+    participant V as Frontend Vercel (src/contexts/AuthContext.tsx)
+    participant G as Google OAuth 2.0
+    participant S as Supabase Auth (sxdlxjdgfbeiboujddty.supabase.co)
+
+    U->>V: Clica em "Entrar com Google" / "Autorizar Google Agenda"
+    V->>V: resolveOAuthRedirectUrl() -> https://app.lembrei.art
+    V->>S: signInWithOAuth({ redirectTo }) (salva code_verifier PKCE)
+    S->>G: Redireciona para consentimento Google
+    G->>S: Salto 1: GET /auth/v1/callback?code=... (troca segura com Client Secret)
+    S->>S: Provisiona person -> user_profiles -> tenants + gera JWT
+    S->>U: Salto 2: Redireciona para redirectTo (allowlist URL Configuration na Vercel)
+    U->>V: Processa ?code=... (PKCE) e carrega sessão + RLS
+```
+
+### Regras Críticas
+1. **Salto 1 (Google → Supabase):** O Google Cloud Console deve ter como *Authorized Redirect URI* o callback do Supabase (`https://sxdlxjdgfbeiboujddty.supabase.co/auth/v1/callback`), pois é o Supabase quem detém o `GOOGLE_OAUTH_CLIENT_SECRET`, dispara `on_auth_user_created` e emite o JWT utilizado pelo RLS.
+2. **Salto 2 (Supabase → Vercel):** A configuração de domínio de retorno fica em **Supabase Dashboard → Authentication → URL Configuration** (`Site URL` e `Redirect URLs`), recurso **100% gratuito no plano Free** (não confundir com *Custom Domains*, que é pago e desnecessário).
+3. **Resolução segura no frontend (`src/lib/oauthRedirect.ts`):** `resolveOAuthRedirectUrl` valida a origem atual (preservando a origem exata exigida pelo PKCE `code_verifier`), aceita apenas `http:`/`https:`, normaliza para `origin` e usa `https://app.lembrei.art` como fallback seguro.
 
