@@ -1,149 +1,84 @@
-# Banco de Dados (Supabase / PostgreSQL)
+# Banco de Dados e Migrations — Lembrei.Art (Supabase PostgreSQL)
 
-O schema inicial do banco de dados está definido em [supabase/migrations/01_schema.sql](../supabase/migrations/01_schema.sql) e requer a extensão `pgcrypto` para geração de UUIDs (`gen_random_uuid()`).
+## 1. Visão Geral
+O banco de dados é gerenciado via migrations SQL incrementais em `supabase/migrations/` (`01` a `06`), utilizando **PostgreSQL** com **Row Level Security (RLS)** habilitada em todas as tabelas sensíveis para garantir isolamento multi-tenant.
 
 ---
 
-## Diagrama Entidade-Relacionamento
+## 2. Mapa de Migrations
+
+| Arquivo | Escopo Principal |
+| :--- | :--- |
+| `01_schema.sql` | Estrutura inicial: `user_profiles`, configurações, cupons, pedidos e tabelas base. |
+| `02_rls_policies.sql` | Políticas de Row Level Security para `user_profiles` e tabelas operacionais iniciais. |
+| `03_tenants_person_auth.sql` | Arquitetura Multi-Tenant: `tenants`, `person`, `tenant_user_authorizations` e triggers de vínculo automático no login. |
+| `04_user_integrations_google_calendar.sql` | Tabela `user_integrations` para armazenar tokens/metadados de integração com Google Calendar por usuário. |
+| `05_kanban_orders.sql` | Tabela `kanban_orders` para persistência de orçamentos e pedidos no Dashboard Kanban com isolamento por `tenant_id`. |
+| `06_client_guest_sessions.sql` | Tabela `client_guest_sessions` e RPCs para rastreamento anônimo (UUID v4) de visitantes na calculadora pública. |
+
+---
+
+## 3. Modelo Entidade-Relacionamento (ER)
 
 ```mermaid
 erDiagram
-    order_stages ||--o{ orders : "stage_id"
-    products ||--o{ pricing_rules : "product_id"
-    affiliates ||--o{ affiliate_referrals : "affiliate_id"
-    orders ||--o{ affiliate_referrals : "order_id"
-    orders ||--o{ referral_rewards : "order_id"
+    tenants ||--o{ tenant_user_authorizations : "possui"
+    tenants ||--o{ kanban_orders : "isola"
+    person ||--o{ tenant_user_authorizations : "autoriza"
+    user_profiles ||--o{ user_integrations : "conecta"
+    client_guest_sessions ||--o{ kanban_orders : "origina"
 
-    order_stages {
+    tenants {
         uuid id PK
-        varchar name
-        integer position
+        text name
+        text slug
         timestamptz created_at
     }
 
-    orders {
+    person {
         uuid id PK
-        uuid customer_id FK
-        uuid stage_id FK
-        decimal total_amount
-        varchar status
-        timestamptz created_at
-        timestamptz updated_at
+        text email
+        text full_name
+        text avatar_url
     }
 
-    products {
+    tenant_user_authorizations {
         uuid id PK
-        varchar name
-        text description
-        decimal base_price
-        boolean is_active
-        timestamptz created_at
+        uuid tenant_id FK
+        text email
+        text role
+        boolean active
     }
 
-    pricing_rules {
-        uuid id PK
-        uuid product_id FK
-        varchar rule_name
-        decimal discount_percentage
-        decimal discount_fixed
-        varchar condition_type
-        text condition_value
-        boolean is_active
-        timestamptz created_at
-    }
-
-    affiliates {
+    user_integrations {
         uuid id PK
         uuid user_id FK
-        varchar referral_code
-        decimal commission_rate
-        boolean is_active
-        timestamptz created_at
+        text provider
+        text calendar_id
+        jsonb metadata
     }
 
-    affiliate_referrals {
+    kanban_orders {
         uuid id PK
-        uuid affiliate_id FK
-        uuid order_id FK
-        decimal commission_amount
-        varchar status
-        timestamptz created_at
+        uuid tenant_id FK
+        text status
+        jsonb items
+        numeric total_value
+        text guest_token
     }
 
-    coupons {
+    client_guest_sessions {
         uuid id PK
-        varchar code
-        discount_type discount_type
-        decimal discount_value
-        timestamptz start_date
-        timestamptz end_date
-        boolean is_active
-        timestamptz created_at
-    }
-
-    referral_coupons {
-        uuid id PK
-        uuid referrer_id FK
-        varchar coupon_code
-        discount_type discount_type
-        decimal discount_value
-        boolean is_active
-        timestamptz created_at
-    }
-
-    referral_rewards {
-        uuid id PK
-        uuid referrer_id FK
-        uuid referred_user_id FK
-        uuid order_id FK
-        decimal reward_amount
-        varchar status
-        timestamptz created_at
+        text guest_token UK
+        uuid user_id
+        timestamptz last_seen_at
     }
 ```
 
 ---
 
-## Tipos Customizados
-
-- `discount_type`: `ENUM ('percentage', 'fixed')` — utilizado em `coupons` e `referral_coupons`.
-
----
-
-## Tabelas
-
-1. **Pedidos e Kanban**
-   - `order_stages`: etapas do fluxo de produção (nome e `position`).
-   - `orders`: pedidos vinculados a `auth.users(id)` (`customer_id`) e `order_stages(id)` (`stage_id`).
-2. **Produtos e Regras de Preço**
-   - `products`: catálogo de produtos com `base_price` e flag `is_active`.
-   - `pricing_rules`: regras de desconto percentual ou fixo vinculadas a `products(id)`.
-3. **Programa de Afiliados**
-   - `affiliates`: cadastro único por `user_id` com `referral_code` e `commission_rate`.
-   - `affiliate_referrals`: registro de comissões por `order_id`.
-4. **Cupons e Indique um Amigo**
-   - `coupons`: cupons promocionais com janela `start_date` / `end_date`.
-   - `referral_coupons`: cupons gerados por usuários (`referrer_id`).
-   - `referral_rewards`: recompensas vinculadas ao indicador, indicado e pedido.
-
----
-
-## Políticas de Segurança (RLS)
-
-Todas as 9 tabelas possuem `ENABLE ROW LEVEL SECURITY` ativo, porém apenas **3 políticas** estão definidas na migration `01_schema.sql`:
-
-| Tabela | RLS Habilitado | Políticas Definidas |
-| --- | --- | --- |
-| `orders` | Sim | `SELECT` e `INSERT` onde `auth.uid() = customer_id` |
-| `products` | Sim | `SELECT` onde `is_active = true` |
-| `order_stages` | Sim | Nenhuma (bloqueado por padrão para `anon`/`authenticated`) |
-| `pricing_rules` | Sim | Nenhuma |
-| `affiliates` | Sim | Nenhuma |
-| `affiliate_referrals` | Sim | Nenhuma |
-| `coupons` | Sim | Nenhuma |
-| `referral_coupons` | Sim | Nenhuma |
-| `referral_rewards` | Sim | Nenhuma |
-
-> [!IMPORTANT]
-> Antes de utilizar as tabelas sem políticas via cliente Supabase (`anon` ou `authenticated`), é necessário criar migrations adicionais definindo as policies de leitura/escrita adequadas por perfil (`ADMIN`, afiliado, cliente).
-
+## 4. Regras de Isolamento (RLS)
+- **`SUPER USER`**: Acesso global de leitura/escrita para auditoria e suporte multi-tenant.
+- **`ADMIN`**: Acesso restrito aos registros cujo `tenant_id` corresponde ao seu tenant autorizado.
+- **`USER`**: Acesso de leitura operacional dentro do próprio `tenant_id`, sem permissão para alterar configurações críticas ou autorizações.
+- **`CLIENTE` / `anon`**: Sem acesso direto a `user_profiles`, `person`, `tenant_user_authorizations` ou `user_integrations`. Interage com `client_guest_sessions` apenas via RPCs controladas e seu próprio `guest_token`.

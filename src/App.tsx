@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { useNavigation } from './hooks/useNavigation';
 import { supabase } from './lib/supabase';
 import {
   LivroItem,
@@ -67,7 +68,7 @@ export default function App() {
   const userAvatarUrl = profile?.avatar_url ?? null;
 
   const [modalLoginAberto, setModalLoginAberto] = useState<boolean>(false);
-  const [abaAdminAtiva, setAbaAdminAtiva] = useState<string>('dashboard');
+  const { abaAdminAtiva, setAbaAdminAtiva } = useNavigation('dashboard');
 
   // 2. Initial State & Configuration
   const [subdominio, setSubdominio] = useState<string>('www.lembrei.art');

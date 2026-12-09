@@ -217,11 +217,10 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
 
         {usuarioFeedback && (
           <div
-            className={`p-3 rounded-lg text-xs font-medium flex items-center gap-2 border ${
-              usuarioFeedback.tipo === 'sucesso'
+            className={`p-3 rounded-lg text-xs font-medium flex items-center gap-2 border ${usuarioFeedback.tipo === 'sucesso'
                 ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
                 : 'bg-rose-50 border-rose-200 text-rose-700'
-            }`}
+              }`}
           >
             {usuarioFeedback.tipo === 'sucesso' ? (
               <CheckCircle2 className="w-4 h-4 shrink-0" />
@@ -310,24 +309,22 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                       <td className="p-3 text-slate-600">{u.email}</td>
                       <td className="p-3">
                         <span
-                          className={`px-2 py-0.5 rounded font-bold uppercase text-[10px] ${
-                            u.role === 'SUPER USER'
+                          className={`px-2 py-0.5 rounded font-bold uppercase text-[10px] ${u.role === 'SUPER USER'
                               ? 'bg-amber-100 text-amber-800 border border-amber-200'
                               : u.role === 'ADMIN'
-                              ? 'bg-purple-100 text-purple-700 border border-purple-200'
-                              : 'bg-blue-100 text-blue-700 border border-blue-200'
-                          }`}
+                                ? 'bg-purple-100 text-purple-700 border border-purple-200'
+                                : 'bg-blue-100 text-blue-700 border border-blue-200'
+                            }`}
                         >
                           {u.role}
                         </span>
                       </td>
                       <td className="p-3">
                         <span
-                          className={`px-2 py-0.5 rounded font-bold uppercase text-[10px] ${
-                            u.status === 'PENDENTE'
+                          className={`px-2 py-0.5 rounded font-bold uppercase text-[10px] ${u.status === 'PENDENTE'
                               ? 'bg-slate-100 text-slate-600 border border-slate-200'
                               : 'bg-emerald-100 text-emerald-700 border border-emerald-200'
-                          }`}
+                            }`}
                         >
                           {u.status === 'PENDENTE' ? 'Aguardando 1º login' : 'Ativo'}
                         </span>
@@ -413,11 +410,10 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
             </p>
             <div className="pt-1 flex items-center gap-2">
               <span
-                className={`px-2 py-0.5 rounded font-bold uppercase text-[10px] border ${
-                  googleCalendarConnected
+                className={`px-2 py-0.5 rounded font-bold uppercase text-[10px] border ${googleCalendarConnected
                     ? 'bg-emerald-100 text-emerald-700 border-emerald-200'
                     : 'bg-amber-100 text-amber-800 border-amber-200'
-                }`}
+                  }`}
               >
                 {googleCalendarConnected ? 'Conectado' : 'Não conectado'}
               </span>
@@ -426,11 +422,10 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
               )}
               {googleCalendarConnected && (
                 <span
-                  className={`px-2 py-0.5 rounded font-mono text-[10px] border ${
-                    googleCalendarId
+                  className={`px-2 py-0.5 rounded font-mono text-[10px] border ${googleCalendarId
                       ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
                       : 'bg-amber-50 text-amber-800 border-amber-200'
-                  }`}
+                    }`}
                 >
                   {googleCalendarId ? 'Agenda: Lembrei.ART' : 'Agenda Lembrei.ART pendente'}
                 </span>
@@ -444,11 +439,10 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                 type="button"
                 onClick={googleCalendarConnected ? onDesconectarGoogleAgenda : onConectarGoogleAgenda}
                 disabled={googleCalendarLoading}
-                className={`px-4 py-2 rounded-lg font-bold text-xs uppercase tracking-wider shadow-xs flex items-center gap-1.5 disabled:opacity-60 cursor-pointer ${
-                  googleCalendarConnected
+                className={`px-4 py-2 rounded-lg font-bold text-xs uppercase tracking-wider shadow-xs flex items-center gap-1.5 disabled:opacity-60 cursor-pointer ${googleCalendarConnected
                     ? 'bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200'
                     : 'bg-indigo-600 hover:bg-indigo-500 text-white'
-                }`}
+                  }`}
               >
                 {googleCalendarLoading ? (
                   <Loader2 className="w-4 h-4 animate-spin" />

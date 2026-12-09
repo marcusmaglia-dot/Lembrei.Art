@@ -1,7 +1,8 @@
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL?.trim() || '';
-const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY?.trim() || '';
+const env = (import.meta as { env?: Record<string, string | undefined> }).env;
+const supabaseUrl = env?.VITE_SUPABASE_URL?.trim() || '';
+const supabaseAnonKey = env?.VITE_SUPABASE_ANON_KEY?.trim() || '';
 
 const isValidHttpUrl = (value: string): boolean => {
   try {

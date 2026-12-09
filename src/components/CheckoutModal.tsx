@@ -39,6 +39,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
   const [endereco, setEndereco] = useState('');
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState('');
+  const [aceitaLgpd, setAceitaLgpd] = useState(false);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -81,7 +82,8 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
     email.trim().length > 3 &&
     email.includes('@') &&
     nome.trim().length > 2 &&
-    endereco.trim().length > 5;
+    endereco.trim().length > 5 &&
+    aceitaLgpd;
 
   const handleFinalizar = async () => {
     if (!podeEnviar || enviando) return;
@@ -307,6 +309,20 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
               </span>
             </div>
           </div>
+
+          {/* Termo LGPD */}
+          <label className="flex items-start gap-2.5 p-3 rounded-lg bg-slate-50 border border-slate-200 cursor-pointer hover:border-slate-300 transition-colors">
+            <input
+              type="checkbox"
+              checked={aceitaLgpd}
+              onChange={(e) => setAceitaLgpd(e.target.checked)}
+              className="mt-0.5 h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 shrink-0 cursor-pointer"
+            />
+            <span className="text-[11px] leading-relaxed text-slate-600">
+              Concordo com o tratamento dos meus dados pessoais (nome, e-mail e endereço) exclusivamente para processamento, produção e entrega do pedido, em conformidade com a{' '}
+              <strong className="text-slate-800 font-semibold">LGPD (Lei nº 13.709/2018)</strong>.
+            </span>
+          </label>
 
           {erro && (
             <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-lg text-xs font-semibold">
