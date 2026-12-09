@@ -364,14 +364,23 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
         if (isPendingCalendar) {
           sessionStorage.removeItem(PENDING_CALENDAR_OAUTH_KEY);
-          if (providerToken) {
-            const ensured = await ensureLembreiArtCalendar(providerToken);
+          let resolvedProviderToken = providerToken;
+          let resolvedRefreshToken = providerRefreshToken;
+
+          if (!resolvedProviderToken && supabase) {
+            const { data: sessionData } = await supabase.auth.getSession();
+            resolvedProviderToken = sessionData.session?.provider_token ?? null;
+            resolvedRefreshToken = sessionData.session?.provider_refresh_token ?? resolvedRefreshToken;
+          }
+
+          if (resolvedProviderToken) {
+            const ensured = await ensureLembreiArtCalendar(resolvedProviderToken);
             const { error: saveErr } = await saveGoogleCalendarTokens({
               userId: user.id,
               tenantId: resolvedTenantId,
               email: user.email ?? identity?.resolvedProfile?.email ?? null,
-              providerToken,
-              providerRefreshToken,
+              providerToken: resolvedProviderToken,
+              providerRefreshToken: resolvedRefreshToken,
               calendarId: ensured.calendarId,
               calendarSummary: ensured.calendarSummary ?? LEMBREI_CALENDAR_SUMMARY,
               scopes: [GOOGLE_CALENDAR_SCOPE],
@@ -395,6 +404,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             }
             setGoogleCalendarLoading(false);
             return;
+          } else {
+            setGoogleCalendarError(
+              'O Google não retornou o token de acesso da agenda (provider_token). Clique em "Adicionar Google Agenda" novamente.'
+            );
           }
         }
 
