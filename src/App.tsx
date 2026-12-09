@@ -52,6 +52,7 @@ export default function App() {
     authError,
     googleCalendarConnected,
     googleCalendarEmail,
+    googleCalendarId,
     googleCalendarLoading,
     googleCalendarError,
     connectGoogleCalendar,
@@ -805,6 +806,7 @@ export default function App() {
                 erroUsuarios={erroUsuarios}
                 googleCalendarConnected={googleCalendarConnected}
                 googleCalendarEmail={googleCalendarEmail}
+                googleCalendarId={googleCalendarId}
                 googleCalendarLoading={googleCalendarLoading}
                 googleCalendarError={googleCalendarError}
                 onConectarGoogleAgenda={connectGoogleCalendar}

@@ -11,6 +11,7 @@ interface SettingsPageProps {
   erroUsuarios?: string | null;
   googleCalendarConnected?: boolean;
   googleCalendarEmail?: string | null;
+  googleCalendarId?: string | null;
   googleCalendarLoading?: boolean;
   googleCalendarError?: string | null;
   onConectarGoogleAgenda?: () => Promise<void> | void;
@@ -29,6 +30,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
   erroUsuarios = null,
   googleCalendarConnected = false,
   googleCalendarEmail = null,
+  googleCalendarId = null,
   googleCalendarLoading = false,
   googleCalendarError = null,
   onConectarGoogleAgenda,
@@ -159,6 +161,17 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
               </span>
               {googleCalendarConnected && googleCalendarEmail && (
                 <span className="text-xs font-medium text-slate-600">{googleCalendarEmail}</span>
+              )}
+              {googleCalendarConnected && (
+                <span
+                  className={`px-2 py-0.5 rounded font-mono text-[10px] border ${
+                    googleCalendarId
+                      ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
+                      : 'bg-amber-50 text-amber-800 border-amber-200'
+                  }`}
+                >
+                  {googleCalendarId ? 'Agenda: Lembrei.ART' : 'Agenda Lembrei.ART pendente (reconecte)'}
+                </span>
               )}
             </div>
           </div>

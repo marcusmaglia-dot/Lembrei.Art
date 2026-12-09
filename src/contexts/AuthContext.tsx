@@ -5,8 +5,10 @@ import { isAdminRole, normalizeUserRole } from '../lib/accessControl';
 import { formatOAuthConfigHint, resolveOAuthRedirectUrl } from '../lib/oauthRedirect';
 import {
   disconnectGoogleCalendar as disconnectGoogleCalendarService,
+  ensureLembreiArtCalendar,
   getGoogleCalendarStatus,
   GOOGLE_CALENDAR_SCOPE,
+  LEMBREI_CALENDAR_SUMMARY,
   saveGoogleCalendarTokens,
 } from '../services/googleCalendarService';
 import type { PersonRecord, Tenant, UserProfile, UserRole } from '../types';
@@ -32,6 +34,7 @@ interface AuthContextValue {
   isConfigured: boolean;
   googleCalendarConnected: boolean;
   googleCalendarEmail: string | null;
+  googleCalendarId: string | null;
   googleCalendarLoading: boolean;
   googleCalendarError: string | null;
   signInWithGoogle: () => Promise<void>;
@@ -54,6 +57,7 @@ const AuthContext = createContext<AuthContextValue>({
   isConfigured: isSupabaseConfigured,
   googleCalendarConnected: false,
   googleCalendarEmail: null,
+  googleCalendarId: null,
   googleCalendarLoading: false,
   googleCalendarError: null,
   signInWithGoogle: async () => {},
@@ -152,6 +156,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [authError, setAuthError] = useState<string | null>(null);
   const [googleCalendarConnected, setGoogleCalendarConnected] = useState<boolean>(false);
   const [googleCalendarEmail, setGoogleCalendarEmail] = useState<string | null>(null);
+  const [googleCalendarId, setGoogleCalendarId] = useState<string | null>(null);
   const [googleCalendarLoading, setGoogleCalendarLoading] = useState<boolean>(false);
   const [googleCalendarError, setGoogleCalendarError] = useState<string | null>(null);
 
@@ -344,6 +349,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           sessionStorage.removeItem(PENDING_CALENDAR_OAUTH_KEY);
           setGoogleCalendarConnected(false);
           setGoogleCalendarEmail(null);
+          setGoogleCalendarId(null);
           setGoogleCalendarError(null);
           return;
         }
@@ -357,12 +363,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         if (isPendingCalendar) {
           sessionStorage.removeItem(PENDING_CALENDAR_OAUTH_KEY);
           if (providerToken) {
+            const ensured = await ensureLembreiArtCalendar(providerToken);
             const { error: saveErr } = await saveGoogleCalendarTokens({
               userId: user.id,
               tenantId: resolvedTenantId,
               email: user.email ?? identity?.resolvedProfile?.email ?? null,
               providerToken,
               providerRefreshToken,
+              calendarId: ensured.calendarId,
+              calendarSummary: ensured.calendarSummary ?? LEMBREI_CALENDAR_SUMMARY,
               scopes: [GOOGLE_CALENDAR_SCOPE],
             });
             pendingProviderTokensRef.current = { providerToken: null, providerRefreshToken: null };
@@ -375,6 +384,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             } else {
               setGoogleCalendarConnected(true);
               setGoogleCalendarEmail(user.email ?? identity?.resolvedProfile?.email ?? null);
+              setGoogleCalendarId(ensured.calendarId);
+              if (ensured.error) {
+                setGoogleCalendarError(
+                  `Agenda autorizada, mas falhou ao criar ${LEMBREI_CALENDAR_SUMMARY}: ${ensured.error}`
+                );
+              }
             }
             setGoogleCalendarLoading(false);
             return;
@@ -386,6 +401,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
         setGoogleCalendarConnected(status.connected);
         setGoogleCalendarEmail(status.connectedEmail);
+        setGoogleCalendarId(status.calendarId);
         if (statusErr && !statusErr.includes('does not exist') && !statusErr.includes('schema cache')) {
           setGoogleCalendarError(statusErr);
         }
@@ -530,6 +546,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         isConfigured: isSupabaseConfigured,
         googleCalendarConnected,
         googleCalendarEmail,
+        googleCalendarId,
         googleCalendarLoading,
         googleCalendarError,
         signInWithGoogle,
