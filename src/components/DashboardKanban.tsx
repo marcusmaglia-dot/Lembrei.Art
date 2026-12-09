@@ -13,6 +13,8 @@ import {
   TrendingUp,
   AlertTriangle,
   Lock,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 
 const PROTECTED_STATUSES = ['Carrinho', 'Orçamento', 'Pedido confirmado$$'];
@@ -44,6 +46,8 @@ export const DashboardKanban: React.FC<DashboardKanbanProps> = ({
   } | null>(null);
   const [confirmInput, setConfirmInput] = useState('');
   const [bloqueioMsg, setBloqueioMsg] = useState<string | null>(null);
+  const [draggedCard, setDraggedCard] = useState<{ orderID: string; fromStage: string } | null>(null);
+  const [dragOverStage, setDragOverStage] = useState<string | null>(null);
 
   const isSuperUser = userRole === 'SUPER USER';
   const isAdmin = userRole === 'ADMIN' || userRole === 'SUPER USER';
@@ -177,15 +181,37 @@ export const DashboardKanban: React.FC<DashboardKanbanProps> = ({
       {/* Kanban Board */}
       <div className="overflow-x-auto pb-6">
         <div className="flex gap-4 min-w-max">
-          {etapas.map((etapa) => {
+          {etapas.map((etapa, etapaIdx) => {
             const pedidosNaEtapa = pedidos.filter(
               (p) => (p.etapaKanban || 'Orçamento') === etapa.nome
             );
+            const etapaAnterior = etapaIdx > 0 ? etapas[etapaIdx - 1] : null;
+            const proximaEtapa = etapaIdx < etapas.length - 1 ? etapas[etapaIdx + 1] : null;
+            const isDragOver = dragOverStage === etapa.nome && draggedCard?.fromStage !== etapa.nome;
 
             return (
               <div
                 key={etapa.id}
-                className="w-72 bg-slate-100/80 rounded-2xl p-4 border border-slate-200 flex flex-col h-[600px] shrink-0"
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  if (dragOverStage !== etapa.nome) setDragOverStage(etapa.nome);
+                }}
+                onDragLeave={() => {
+                  if (dragOverStage === etapa.nome) setDragOverStage(null);
+                }}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  setDragOverStage(null);
+                  if (draggedCard) {
+                    handleSolicitarMovimentacao(draggedCard.orderID, draggedCard.fromStage, etapa.nome);
+                    setDraggedCard(null);
+                  }
+                }}
+                className={`w-72 rounded-2xl p-4 border flex flex-col h-[600px] shrink-0 transition-colors ${
+                  isDragOver
+                    ? 'bg-indigo-50/70 border-indigo-400 ring-2 ring-indigo-300'
+                    : 'bg-slate-100/80 border-slate-200'
+                }`}
               >
                 {/* Stage Header */}
                 <div className="flex items-center justify-between pb-3 border-b border-slate-200 mb-3">
@@ -216,11 +242,49 @@ export const DashboardKanban: React.FC<DashboardKanbanProps> = ({
                       Nenhum pedido nesta etapa
                     </div>
                   ) : (
-                    pedidosNaEtapa.map((p) => (
+                    pedidosNaEtapa.map((p) => {
+                      const podeArrastar = isAdmin || !PROTECTED_STATUSES.includes(etapa.nome);
+                      return (
                       <div
                         key={p.orderID}
-                        className="bg-white rounded-xl p-3.5 border border-slate-200 shadow-xs space-y-2 text-xs"
+                        draggable={podeArrastar}
+                        onDragStart={(e) => {
+                          if (!podeArrastar) {
+                            e.preventDefault();
+                            return;
+                          }
+                          setDraggedCard({ orderID: p.orderID, fromStage: etapa.nome });
+                          e.dataTransfer.effectAllowed = 'move';
+                        }}
+                        onDragEnd={() => {
+                          setDraggedCard(null);
+                          setDragOverStage(null);
+                        }}
+                        className={`relative bg-white rounded-xl p-3.5 border border-slate-200 shadow-xs space-y-2 text-xs transition-colors ${
+                          podeArrastar ? 'md:cursor-grab md:active:cursor-grabbing' : ''
+                        } ${draggedCard?.orderID === p.orderID ? 'opacity-50' : ''}`}
                       >
+                        {/* Setas discretas nas laterais para movimentação no mobile */}
+                        {etapaAnterior && (
+                          <button
+                            type="button"
+                            onClick={() => handleSolicitarMovimentacao(p.orderID, etapa.nome, etapaAnterior.nome)}
+                            aria-label={`Mover para ${etapaAnterior.nome}`}
+                            className="md:hidden absolute left-0.5 top-1/2 -translate-y-1/2 p-1 text-slate-300 hover:text-slate-600 active:text-indigo-600 transition-colors"
+                          >
+                            <ChevronLeft className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                        {proximaEtapa && (
+                          <button
+                            type="button"
+                            onClick={() => handleSolicitarMovimentacao(p.orderID, etapa.nome, proximaEtapa.nome)}
+                            aria-label={`Mover para ${proximaEtapa.nome}`}
+                            className="md:hidden absolute right-0.5 top-1/2 -translate-y-1/2 p-1 text-slate-300 hover:text-slate-600 active:text-indigo-600 transition-colors"
+                          >
+                            <ChevronRight className="w-3.5 h-3.5" />
+                          </button>
+                        )}
                         <div className="flex justify-between items-start">
                           <span className="font-mono font-bold text-indigo-600 text-[11px]">
                             {p.orderID}
@@ -274,7 +338,8 @@ export const DashboardKanban: React.FC<DashboardKanbanProps> = ({
                           </select>
                         </div>
                       </div>
-                    ))
+                      );
+                    })
                   )}
                 </div>
               </div>
