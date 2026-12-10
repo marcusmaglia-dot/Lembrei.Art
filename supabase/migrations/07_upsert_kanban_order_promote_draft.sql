@@ -93,3 +93,4 @@ BEGIN
     updated_at = EXCLUDED.updated_at;
 END;
 $$;
+
