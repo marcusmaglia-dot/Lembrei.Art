@@ -20,10 +20,12 @@ import {
   Search,
   Settings,
   X,
+  List,
 } from 'lucide-react';
 import { CalendarOrdersView } from './CalendarOrdersView';
 import { FinanceView } from './finance/FinanceView';
 import { KanbanCardDetailPanel } from './KanbanCardDetailPanel';
+import { ListasView } from '../modules/listas/ListasView';
 import { isSystemColumn } from '../modules/kanban/domain/columnGovernance';
 
 const PROTECTED_STATUSES = ['Carrinho', 'Orçamento', 'Pedido confirmado$$'];
@@ -51,7 +53,7 @@ export const DashboardKanban: React.FC<DashboardKanbanProps> = ({
   googleCalendarConnected = false,
   onConectarGoogleAgenda,
 }) => {
-  const [viewMode, setViewMode] = useState<'kanban' | 'calendario' | 'financeiro'>('kanban');
+  const [viewMode, setViewMode] = useState<'kanban' | 'calendario' | 'financeiro' | 'listas'>('kanban');
   const [buscaKanban, setBuscaKanban] = useState('');
   const [selectedPedidoId, setSelectedPedidoId] = useState<string | null>(null);
   const [selectedColumnId, setSelectedColumnId] = useState<string | null>(null);
@@ -133,6 +135,16 @@ export const DashboardKanban: React.FC<DashboardKanbanProps> = ({
             <DollarSign className="w-3.5 h-3.5" />
             Financeiro
           </button>
+          <button
+            type="button"
+            onClick={() => setViewMode('listas')}
+            className={`px-3.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors ${
+              viewMode === 'listas' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            <List className="w-3.5 h-3.5" />
+            Listas
+          </button>
         </div>
 
         {viewMode === 'kanban' && (
@@ -158,6 +170,10 @@ export const DashboardKanban: React.FC<DashboardKanbanProps> = ({
       )}
 
       {viewMode === 'financeiro' && <FinanceView pedidos={pedidos} />}
+
+      {viewMode === 'listas' && (
+        <ListasView pedidos={pedidos} onIrParaCalendario={() => setViewMode('calendario')} />
+      )}
 
       {viewMode === 'kanban' && (
         <div className="flex flex-col md:flex-row gap-4 items-start">
