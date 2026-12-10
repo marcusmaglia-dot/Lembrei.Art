@@ -10,6 +10,9 @@ import {
   Tag,
   StickyNote,
   Sparkles,
+  Plus,
+  Trash2,
+  History,
 } from 'lucide-react';
 
 interface KanbanCardDetailPanelProps {
@@ -27,7 +30,24 @@ export const KanbanCardDetailPanel: React.FC<KanbanCardDetailPanelProps> = ({
 }) => {
   const dataInicial = new Date(pedido.updatedAt || pedido.timestamp).toISOString().slice(0, 10);
   const [dataEntrega, setDataEntrega] = useState(dataInicial);
+  const [dataLivre, setDataLivre] = useState(pedido.dataLivre || '');
+  const [etapaDatas, setEtapaDatas] = useState<{ etapa: string; data: string }[]>(
+    pedido.etapaDatas || [{ etapa: pedido.etapaKanban || 'Orçamento', data: dataInicial }]
+  );
+  const [novaEtapaData, setNovaEtapaData] = useState(pedido.etapaKanban || 'Orçamento');
+  const [novaDataValor, setNovaDataValor] = useState(dataInicial);
+  const [mostrarEvolucao, setMostrarEvolucao] = useState(false);
   const [notas, setNotas] = useState('');
+
+  const historico = pedido.historicoEvolucao?.length
+    ? pedido.historicoEvolucao
+    : [
+        {
+          etapa: pedido.etapaKanban || 'Carrinho',
+          timestamp: pedido.timestamp,
+          actor: 'system',
+        },
+      ];
 
   const replicarGoogleCalendar = () => {
     const ymd = dataEntrega.replace(/-/g, '');
@@ -85,12 +105,12 @@ export const KanbanCardDetailPanel: React.FC<KanbanCardDetailPanelProps> = ({
           )}
         </div>
 
-        {/* Data de Entrega / Calendário */}
+        {/* Datas por Etapa & Data Livre */}
         <div className="rounded-xl border border-slate-200 p-3 space-y-2.5">
           <div className="flex items-center justify-between">
             <span className="font-bold text-slate-800 flex items-center gap-1.5">
               <Calendar className="w-4 h-4 text-indigo-600" />
-              Data de Entrega / Prazo
+              Datas por Etapa & Data Livre
             </span>
             <button
               type="button"
@@ -100,22 +120,77 @@ export const KanbanCardDetailPanel: React.FC<KanbanCardDetailPanelProps> = ({
               Ver no Calendário
             </button>
           </div>
-          <div className="flex items-center gap-2">
+
+          {/* Lista de datas associadas a etapas */}
+          <div className="space-y-1.5">
+            {etapaDatas.map((item, idx) => (
+              <div key={`${item.etapa}-${idx}`} className="flex items-center justify-between gap-2 bg-slate-50 px-2.5 py-1.5 rounded-lg border border-slate-200/70">
+                <span className="font-semibold text-slate-700 truncate">{item.etapa}</span>
+                <div className="flex items-center gap-2 shrink-0">
+                  <span className="font-mono text-[11px] text-slate-600">{item.data}</span>
+                  <button
+                    type="button"
+                    onClick={() => setEtapaDatas((prev) => prev.filter((_, i) => i !== idx))}
+                    className="text-slate-400 hover:text-rose-600 cursor-pointer"
+                    aria-label="Remover data"
+                  >
+                    <Trash2 className="w-3 h-3" />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Adicionar nova data associada a etapa */}
+          <div className="flex items-center gap-1.5">
+            <input
+              type="text"
+              value={novaEtapaData}
+              onChange={(e) => setNovaEtapaData(e.target.value)}
+              placeholder="Etapa do Kanban"
+              className="flex-1 min-w-0 px-2 py-1.5 rounded-lg border border-slate-300 text-[11px] font-semibold"
+            />
             <input
               type="date"
-              value={dataEntrega}
-              onChange={(e) => setDataEntrega(e.target.value)}
-              className="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold text-slate-800"
+              value={novaDataValor}
+              onChange={(e) => {
+                setNovaDataValor(e.target.value);
+                setDataEntrega(e.target.value);
+              }}
+              className="px-2 py-1.5 rounded-lg border border-slate-300 text-[11px] font-semibold text-slate-800"
             />
             <button
               type="button"
-              onClick={replicarGoogleCalendar}
-              className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-[11px] inline-flex items-center gap-1 cursor-pointer"
+              onClick={() => {
+                if (!novaEtapaData.trim() || !novaDataValor) return;
+                setEtapaDatas((prev) => [...prev, { etapa: novaEtapaData.trim(), data: novaDataValor }]);
+              }}
+              className="p-1.5 rounded-lg bg-slate-900 text-white hover:bg-slate-800 cursor-pointer"
+              title="Adicionar data à etapa"
             >
-              <ExternalLink className="w-3 h-3" />
-              Google Calendar
+              <Plus className="w-3.5 h-3.5" />
             </button>
           </div>
+
+          {/* Única data livre sem associação a etapa */}
+          <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+            <span className="text-[11px] font-bold text-slate-600">Data livre (sem etapa):</span>
+            <input
+              type="date"
+              value={dataLivre}
+              onChange={(e) => setDataLivre(e.target.value)}
+              className="px-2 py-1 rounded-lg border border-slate-300 text-[11px] font-semibold text-slate-800"
+            />
+          </div>
+
+          <button
+            type="button"
+            onClick={replicarGoogleCalendar}
+            className="w-full px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-[11px] inline-flex items-center justify-center gap-1 cursor-pointer"
+          >
+            <ExternalLink className="w-3 h-3" />
+            Replicar no Google Calendar
+          </button>
         </div>
 
         {/* Resumo Financeiro */}
@@ -189,7 +264,34 @@ export const KanbanCardDetailPanel: React.FC<KanbanCardDetailPanelProps> = ({
             className="w-full px-2.5 py-2 rounded-lg border border-slate-300 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"
           />
         </div>
+
+        {/* Link Evolução no final do card */}
+        <div className="pt-1 border-t border-slate-100">
+          <button
+            type="button"
+            onClick={() => setMostrarEvolucao((prev) => !prev)}
+            className="text-[11px] font-bold text-indigo-600 hover:underline inline-flex items-center gap-1 cursor-pointer"
+          >
+            <History className="w-3.5 h-3.5" />
+            evolução
+          </button>
+
+          {mostrarEvolucao && (
+            <div className="mt-2 space-y-1.5 bg-slate-50 rounded-xl p-3 border border-slate-200/70">
+              {historico.map((ev, idx) => (
+                <div key={idx} className="flex items-center justify-between gap-2 text-[11px]">
+                  <span className="font-bold text-slate-800">{ev.etapa}</span>
+                  <span className="text-slate-500 font-mono">
+                    {new Date(ev.timestamp).toLocaleString('pt-BR')} •{' '}
+                    <strong className="text-indigo-700">{ev.actor}</strong>
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
       </div>
     </aside>
   );
 };
+

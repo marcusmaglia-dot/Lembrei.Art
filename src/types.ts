@@ -210,5 +210,8 @@ export interface PedidoConfirmado extends PedidoPayload {
   updatedAt?: string;
   draftOrderId?: string;
   etapaKanban?: string;
+  etapaDatas?: { etapa: string; data: string }[];
+  dataLivre?: string;
+  historicoEvolucao?: { etapa: string; timestamp: string; actor: string }[];
 }
 
