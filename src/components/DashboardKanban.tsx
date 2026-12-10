@@ -17,9 +17,11 @@ import {
   ChevronRight,
   Calendar,
   DollarSign,
+  Search,
 } from 'lucide-react';
 import { CalendarOrdersView } from './CalendarOrdersView';
 import { FinanceView } from './finance/FinanceView';
+import { KanbanCardDetailPanel } from './KanbanCardDetailPanel';
 
 const PROTECTED_STATUSES = ['Carrinho', 'Orçamento', 'Pedido confirmado$$'];
 
@@ -47,6 +49,8 @@ export const DashboardKanban: React.FC<DashboardKanbanProps> = ({
   onConectarGoogleAgenda,
 }) => {
   const [viewMode, setViewMode] = useState<'kanban' | 'calendario' | 'financeiro'>('kanban');
+  const [buscaKanban, setBuscaKanban] = useState('');
+  const [selectedPedidoId, setSelectedPedidoId] = useState<string | null>(null);
   const [novaEtapaNome, setNovaEtapaNome] = useState('');
   const [pendingMove, setPendingMove] = useState<{
     orderID: string;
@@ -128,6 +132,19 @@ export const DashboardKanban: React.FC<DashboardKanbanProps> = ({
             Financeiro
           </button>
         </div>
+
+        {viewMode === 'kanban' && (
+          <div className="relative w-full sm:w-72">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={buscaKanban}
+              onChange={(e) => setBuscaKanban(e.target.value)}
+              placeholder="Buscar cliente, e-mail, pedido ou etapa..."
+              className="w-full pl-9 pr-3 py-1.5 rounded-xl border border-slate-300 bg-white text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            />
+          </div>
+        )}
       </div>
 
       {viewMode === 'calendario' && (
@@ -141,14 +158,22 @@ export const DashboardKanban: React.FC<DashboardKanbanProps> = ({
       {viewMode === 'financeiro' && <FinanceView pedidos={pedidos} />}
 
       {viewMode === 'kanban' && (
-        <>
+        <div className="flex flex-col md:flex-row gap-4 items-start">
       {/* Kanban Board */}
-      <div className="overflow-x-auto pb-6">
+      <div className="flex-1 min-w-0 w-full overflow-x-auto pb-6">
         <div className="flex gap-4 min-w-max">
           {etapas.map((etapa, etapaIdx) => {
-            const pedidosNaEtapa = pedidos.filter(
-              (p) => (p.etapaKanban || 'Orçamento') === etapa.nome
-            );
+            const q = buscaKanban.trim().toLowerCase();
+            const pedidosNaEtapa = pedidos.filter((p) => {
+              if ((p.etapaKanban || 'Orçamento') !== etapa.nome) return false;
+              if (!q) return true;
+              return (
+                p.orderID.toLowerCase().includes(q) ||
+                p.nome.toLowerCase().includes(q) ||
+                p.email.toLowerCase().includes(q) ||
+                etapa.nome.toLowerCase().includes(q)
+              );
+            });
             const etapaAnterior = etapaIdx > 0 ? etapas[etapaIdx - 1] : null;
             const proximaEtapa = etapaIdx < etapas.length - 1 ? etapas[etapaIdx + 1] : null;
             const isDragOver = dragOverStage === etapa.nome && draggedCard?.fromStage !== etapa.nome;
@@ -224,7 +249,12 @@ export const DashboardKanban: React.FC<DashboardKanbanProps> = ({
                           setDraggedCard(null);
                           setDragOverStage(null);
                         }}
-                        className={`relative bg-white rounded-xl p-3.5 border border-slate-200 shadow-xs space-y-2 text-xs transition-colors ${
+                        onClick={() => setSelectedPedidoId(p.orderID)}
+                        className={`relative bg-white rounded-xl p-3.5 border shadow-xs space-y-2 text-xs transition-colors cursor-pointer ${
+                          selectedPedidoId === p.orderID
+                            ? 'border-indigo-500 ring-2 ring-indigo-200'
+                            : 'border-slate-200 hover:border-indigo-300'
+                        } ${
                           podeArrastar ? 'md:cursor-grab md:active:cursor-grabbing' : ''
                         } ${draggedCard?.orderID === p.orderID ? 'opacity-50' : ''}`}
                       >
@@ -277,7 +307,10 @@ export const DashboardKanban: React.FC<DashboardKanbanProps> = ({
                         </div>
 
                         {/* Mover Etapa Dropdown */}
-                        <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+                        <div
+                          className="pt-2 border-t border-slate-100 flex items-center justify-between gap-2"
+                          onClick={(e) => e.stopPropagation()}
+                        >
                           <span className="text-[10px] text-slate-400 uppercase font-bold flex items-center gap-1">
                             {PROTECTED_STATUSES.includes(etapa.nome) && (
                               <Lock className="w-3 h-3 text-amber-500" title="Status automático protegido" />
@@ -311,7 +344,20 @@ export const DashboardKanban: React.FC<DashboardKanbanProps> = ({
           })}
         </div>
       </div>
-        </>
+
+      {selectedPedidoId && (() => {
+        const pedidoSelecionado = pedidos.find((p) => p.orderID === selectedPedidoId);
+        if (!pedidoSelecionado) return null;
+        return (
+          <KanbanCardDetailPanel
+            pedido={pedidoSelecionado}
+            onClose={() => setSelectedPedidoId(null)}
+            onIrParaCalendario={() => setViewMode('calendario')}
+            onIrParaFinanceiro={() => setViewMode('financeiro')}
+          />
+        );
+      })()}
+        </div>
       )}
 
       {/* Aviso de Bloqueio para Não-Admins */}
