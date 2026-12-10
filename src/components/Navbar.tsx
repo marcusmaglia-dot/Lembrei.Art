@@ -60,7 +60,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   const avatarInitial = displayName.trim().charAt(0).toUpperCase() || 'U';
 
   return (
-    <header className="sticky top-0 z-40 bg-slate-900 text-white border-b border-slate-800 shadow-md">
+    <header className="md:hidden sticky top-0 z-40 bg-slate-900 text-white border-b border-slate-800 shadow-md">
       <div className="max-w-6xl md:max-w-none mx-auto px-4 md:px-4 h-14 flex items-center justify-between gap-3 sm:gap-4">
         {/* Brand Section */}
         <div className="flex items-center gap-3">
