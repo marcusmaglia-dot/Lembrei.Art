@@ -18,10 +18,13 @@ import {
   Calendar,
   DollarSign,
   Search,
+  Settings,
+  X,
 } from 'lucide-react';
 import { CalendarOrdersView } from './CalendarOrdersView';
 import { FinanceView } from './finance/FinanceView';
 import { KanbanCardDetailPanel } from './KanbanCardDetailPanel';
+import { isSystemColumn } from '../modules/kanban/domain/columnGovernance';
 
 const PROTECTED_STATUSES = ['Carrinho', 'Orçamento', 'Pedido confirmado$$'];
 
@@ -51,6 +54,8 @@ export const DashboardKanban: React.FC<DashboardKanbanProps> = ({
   const [viewMode, setViewMode] = useState<'kanban' | 'calendario' | 'financeiro'>('kanban');
   const [buscaKanban, setBuscaKanban] = useState('');
   const [selectedPedidoId, setSelectedPedidoId] = useState<string | null>(null);
+  const [selectedColumnId, setSelectedColumnId] = useState<string | null>(null);
+  const [confirmDeleteCol, setConfirmDeleteCol] = useState<KanbanStage | null>(null);
   const [novaEtapaNome, setNovaEtapaNome] = useState('');
   const [pendingMove, setPendingMove] = useState<{
     orderID: string;
@@ -209,13 +214,18 @@ export const DashboardKanban: React.FC<DashboardKanbanProps> = ({
                         </span>
                       </div>
 
-                      {isSuperUser && onRemoverEtapa && (
+                      {isAdmin && (
                         <button
-                          onClick={() => onRemoverEtapa(etapa.id)}
-                          className="text-slate-400 hover:text-rose-600 p-1 rounded hover:bg-rose-50"
-                          title="Excluir Etapa"
+                          type="button"
+                          onClick={() => {
+                            setSelectedPedidoId(null);
+                            setSelectedColumnId(etapa.id);
+                          }}
+                          className="hidden md:inline-flex text-slate-400 hover:text-indigo-600 p-1 rounded hover:bg-indigo-50 cursor-pointer"
+                          title="Configurações da Coluna"
+                          aria-label={`Configurar coluna ${etapa.nome}`}
                         >
-                          <Trash2 className="w-3.5 h-3.5" />
+                          <Settings className="w-3.5 h-3.5" />
                         </button>
                       )}
                     </div>
@@ -356,7 +366,93 @@ export const DashboardKanban: React.FC<DashboardKanbanProps> = ({
             </div>
           </div>
 
-          {selectedPedidoId && (() => {
+          {selectedColumnId && !selectedPedidoId && (() => {
+        const col = etapas.find((e) => e.id === selectedColumnId);
+        if (!col) return null;
+        const fixa = isSystemColumn(col.nome);
+        return (
+          <aside className="hidden md:flex flex-col w-96 shrink-0 bg-white rounded-2xl border border-slate-200 shadow-xs p-4 space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+              <div className="flex items-center gap-2">
+                <Settings className="w-4 h-4 text-indigo-600" />
+                <h3 className="font-bold text-slate-900 text-sm">Configurações da Coluna</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedColumnId(null)}
+                className="p-1 text-slate-400 hover:text-slate-700 rounded cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="space-y-1.5 text-xs">
+              <label className="block font-bold text-slate-700">Selecionar Coluna do Kanban</label>
+              <select
+                value={col.id}
+                onChange={(e) => setSelectedColumnId(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 font-semibold text-slate-800"
+              >
+                {etapas.map((et) => (
+                  <option key={et.id} value={et.id}>
+                    {et.nome} {isSystemColumn(et.nome) ? '(Fixa do Sistema)' : '(Customizada)'}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {fixa ? (
+              <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-800">
+                Esta é uma coluna fixa do sistema vinculada ao banco de dados. Não pode ser deletada nem ter sua ordem relativa invertida.
+              </div>
+            ) : (
+              onRemoverEtapa && (
+                <button
+                  type="button"
+                  onClick={() => setConfirmDeleteCol(col)}
+                  className="w-full px-4 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  Excluir Coluna Customizada
+                </button>
+              )
+            )}
+          </aside>
+        );
+      })()}
+
+      {confirmDeleteCol && (
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-rose-200 space-y-4">
+            <h3 className="font-bold text-lg text-slate-900">Excluir coluna "{confirmDeleteCol.nome}"?</h3>
+            <p className="text-sm text-slate-600">
+              Todos os cards desta coluna passarão automaticamente para a coluna imediatamente anterior neste momento.
+            </p>
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setConfirmDeleteCol(null)}
+                className="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 text-sm font-bold cursor-pointer"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  onRemoverEtapa?.(confirmDeleteCol.id);
+                  setConfirmDeleteCol(null);
+                  setSelectedColumnId(null);
+                }}
+                className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-bold cursor-pointer"
+              >
+                Confirmar Exclusão
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {selectedPedidoId && (() => {
             const pedidoSelecionado = pedidos.find((p) => p.orderID === selectedPedidoId);
             if (!pedidoSelecionado) return null;
             return (
