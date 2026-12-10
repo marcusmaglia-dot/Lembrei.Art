@@ -916,6 +916,8 @@ export default function App() {
                 onAdicionarEtapa={handleAdicionarEtapaKanban}
                 onRemoverEtapa={handleRemoverEtapaKanban}
                 onIrParaNotificacoes={() => setAbaAdminAtiva('notificacoes')}
+                googleCalendarConnected={googleCalendarConnected}
+                onConectarGoogleAgenda={connectGoogleCalendar}
               />
             )}
 

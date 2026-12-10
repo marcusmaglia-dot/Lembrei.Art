@@ -15,7 +15,11 @@ import {
   Lock,
   ChevronLeft,
   ChevronRight,
+  Calendar,
+  DollarSign,
 } from 'lucide-react';
+import { CalendarOrdersView } from './CalendarOrdersView';
+import { FinanceView } from './finance/FinanceView';
 
 const PROTECTED_STATUSES = ['Carrinho', 'Orçamento', 'Pedido confirmado$$'];
 
@@ -27,6 +31,8 @@ interface DashboardKanbanProps {
   onAdicionarEtapa?: (nomeEtapa: string) => void;
   onRemoverEtapa?: (etapaId: string) => void;
   onIrParaNotificacoes: () => void;
+  googleCalendarConnected?: boolean;
+  onConectarGoogleAgenda?: () => Promise<void> | void;
 }
 
 export const DashboardKanban: React.FC<DashboardKanbanProps> = ({
@@ -37,7 +43,10 @@ export const DashboardKanban: React.FC<DashboardKanbanProps> = ({
   onAdicionarEtapa,
   onRemoverEtapa,
   onIrParaNotificacoes,
+  googleCalendarConnected = false,
+  onConectarGoogleAgenda,
 }) => {
+  const [viewMode, setViewMode] = useState<'kanban' | 'calendario' | 'financeiro'>('kanban');
   const [novaEtapaNome, setNovaEtapaNome] = useState('');
   const [pendingMove, setPendingMove] = useState<{
     orderID: string;
@@ -178,6 +187,54 @@ export const DashboardKanban: React.FC<DashboardKanbanProps> = ({
         </div>
       )}
 
+      {/* Barra de Alternância de Views (Kanban | Calendário | Financeiro) */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="inline-flex bg-slate-200/80 p-1 rounded-xl gap-1">
+          <button
+            type="button"
+            onClick={() => setViewMode('kanban')}
+            className={`px-3.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors ${
+              viewMode === 'kanban' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            <LayoutDashboard className="w-3.5 h-3.5" />
+            Kanban
+          </button>
+          <button
+            type="button"
+            onClick={() => setViewMode('calendario')}
+            className={`px-3.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors ${
+              viewMode === 'calendario' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            <Calendar className="w-3.5 h-3.5" />
+            Calendário
+          </button>
+          <button
+            type="button"
+            onClick={() => setViewMode('financeiro')}
+            className={`px-3.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors ${
+              viewMode === 'financeiro' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            <DollarSign className="w-3.5 h-3.5" />
+            Financeiro
+          </button>
+        </div>
+      </div>
+
+      {viewMode === 'calendario' && (
+        <CalendarOrdersView
+          pedidos={pedidos}
+          googleCalendarConnected={googleCalendarConnected}
+          onConectarGoogleAgenda={onConectarGoogleAgenda}
+        />
+      )}
+
+      {viewMode === 'financeiro' && <FinanceView pedidos={pedidos} />}
+
+      {viewMode === 'kanban' && (
+        <>
       {/* Kanban Board */}
       <div className="overflow-x-auto pb-6">
         <div className="flex gap-4 min-w-max">
@@ -347,6 +404,8 @@ export const DashboardKanban: React.FC<DashboardKanbanProps> = ({
           })}
         </div>
       </div>
+        </>
+      )}
 
       {/* Aviso de Bloqueio para Não-Admins */}
       {bloqueioMsg && (
