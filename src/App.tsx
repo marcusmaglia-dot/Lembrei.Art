@@ -988,6 +988,7 @@ export default function App() {
                 onSalvarDiasExpiracaoCarrinho={(dias) =>
                   setConfig((prev) => ({ ...prev, dias_expiracao_carrinho: dias }))
                 }
+                onIrParaNotificacoes={() => setAbaAdminAtiva('notificacoes')}
                 onAdicionarUsuario={async (u) => {
                   const res = await authorizeTenantUser({
                     nome: u.nome,
@@ -1011,6 +1012,7 @@ export default function App() {
 
             {abaAdminAtiva === 'notificacoes' && (
               <NotificationConfigPage
+                onAdicionarEtapa={handleAdicionarEtapaKanban}
                 userRole={userRole}
                 etapas={etapasKanban}
                 regrasNotificacao={regrasNotificacao}

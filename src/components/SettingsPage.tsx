@@ -21,6 +21,7 @@ interface SettingsPageProps {
   onRemoverUsuario: (id: string) => Promise<{ error?: string | null } | void> | void;
   diasExpiracaoCarrinho?: number;
   onSalvarDiasExpiracaoCarrinho?: (dias: number) => void;
+  onIrParaNotificacoes?: () => void;
 }
 
 export const SettingsPage: React.FC<SettingsPageProps> = ({
@@ -42,6 +43,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
   onRemoverUsuario,
   diasExpiracaoCarrinho = 7,
   onSalvarDiasExpiracaoCarrinho,
+  onIrParaNotificacoes,
 }) => {
   const [novoEmailNotif, setNovoEmailNotif] = useState('');
   const [listaEmails, setListaEmails] = useState<string[]>(emailsNotificacao);
@@ -462,6 +464,24 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
           </div>
         )}
       </div>
+      {/* Acesso às Notificações de Evolução & Etapas */}
+      {onIrParaNotificacoes && (
+        <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 className="font-bold text-slate-900 text-sm">Notificações de Evolução & Etapas do Kanban</h3>
+            <p className="text-xs text-slate-500">
+              Configure alertas por etapa e gerencie etapas customizadas (Pedidos, Financeiro e futuro CRM).
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onIrParaNotificacoes}
+            className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold uppercase cursor-pointer"
+          >
+            Abrir Notificações & Etapas
+          </button>
+        </div>
+      )}
     </div>
   );
 };

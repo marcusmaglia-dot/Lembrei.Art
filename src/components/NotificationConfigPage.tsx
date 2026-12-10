@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
 import { KanbanStage, EvolutionNotificationRule, UserRole } from '../types';
-import { BellRing, Check, Mail, ShieldAlert, Save } from 'lucide-react';
+import { BellRing, Check, Mail, ShieldAlert, Save, Plus } from 'lucide-react';
 
 interface NotificationConfigPageProps {
   userRole: UserRole;
   etapas: KanbanStage[];
   regrasNotificacao: EvolutionNotificationRule[];
   onSalvarRegras: (regras: EvolutionNotificationRule[]) => void;
+  onAdicionarEtapa?: (nomeEtapa: string) => void;
 }
 
 export const NotificationConfigPage: React.FC<NotificationConfigPageProps> = ({
@@ -14,7 +15,11 @@ export const NotificationConfigPage: React.FC<NotificationConfigPageProps> = ({
   etapas,
   regrasNotificacao: regrasIniciais,
   onSalvarRegras,
+  onAdicionarEtapa,
 }) => {
+  const [novaEtapaNome, setNovaEtapaNome] = useState('');
+  const [fluxoEtapa, setFluxoEtapa] = useState<'pedidos' | 'financeiro' | 'crm_leads'>('pedidos');
+  const isSuperUser = userRole === 'SUPER USER';
   const [regras, setRegras] = useState<EvolutionNotificationRule[]>(() => {
     // Garante que todas as etapas estejam mapeadas
     return etapas.map((etapa) => {
@@ -136,6 +141,53 @@ export const NotificationConfigPage: React.FC<NotificationConfigPageProps> = ({
           </button>
         </div>
       </div>
+
+      {/* Gestão Desacoplada de Etapas do Kanban (Super User) */}
+      {isSuperUser && onAdicionarEtapa && (
+        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3">
+          <div className="flex items-center gap-2">
+            <Plus className="w-4 h-4 text-indigo-600" />
+            <h3 className="text-sm font-bold text-slate-900 uppercase">
+              Etapas Customizadas do Kanban (Baixo Acoplamento)
+            </h3>
+          </div>
+          <p className="text-xs text-slate-500">
+            Crie etapas claras vinculadas ao fluxo de <strong>Pedidos</strong>, <strong>Financeiro</strong> ou futuro módulo <strong>CRM / Leads</strong>.
+          </p>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!novaEtapaNome.trim()) return;
+              onAdicionarEtapa(novaEtapaNome.trim());
+              setNovaEtapaNome('');
+            }}
+            className="flex flex-wrap gap-2"
+          >
+            <select
+              value={fluxoEtapa}
+              onChange={(e) => setFluxoEtapa(e.target.value as 'pedidos' | 'financeiro' | 'crm_leads')}
+              className="px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-700 outline-none"
+            >
+              <option value="pedidos">Fluxo de Pedidos</option>
+              <option value="financeiro">Fluxo Financeiro</option>
+              <option value="crm_leads">CRM / Leads (Futuro)</option>
+            </select>
+            <input
+              type="text"
+              placeholder="Nome da Etapa"
+              value={novaEtapaNome}
+              onChange={(e) => setNovaEtapaNome(e.target.value)}
+              className="flex-1 min-w-48 px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-semibold text-slate-900 focus:border-indigo-600 outline-none"
+            />
+            <button
+              type="submit"
+              className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs uppercase cursor-pointer"
+            >
+              Criar Etapa
+            </button>
+          </form>
+        </div>
+      )}
     </div>
   );
 };
