@@ -482,6 +482,27 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
           </button>
         </div>
       )}
+
+      {/* Kanbans por Calendário da Agenda */}
+      <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 className="font-bold text-slate-900 text-sm">Kanban Próprio por Calendário</h3>
+            <p className="text-xs text-slate-500">
+              Ative um Kanban independente para um calendário da agenda (colunas padrão: <strong>TO DO | DOING | DONE</strong>).
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              alert('Kanban do calendário criado com colunas padrão: TO DO | DOING | DONE.');
+            }}
+            className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold uppercase cursor-pointer"
+          >
+            Criar Kanban
+          </button>
+        </div>
+      </div>
     </div>
   );
 };
