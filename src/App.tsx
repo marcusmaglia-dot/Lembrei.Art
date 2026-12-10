@@ -629,7 +629,7 @@ export default function App() {
       />
 
       {/* Main Content Area */}
-      <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 pt-5 sm:pt-6">
+      <main className="flex-1 max-w-5xl md:max-w-none w-full mx-auto px-4 md:px-4 pt-5 sm:pt-6">
         {/* OAuth / Auth Error Banner */}
         {authError && (
           <div
@@ -1020,7 +1020,7 @@ export default function App() {
       </main>
 
       {/* Institutional Legal Footer */}
-      <footer className="max-w-5xl w-full mx-auto px-4 sm:px-6 pt-8 pb-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500 border-t border-slate-200/80 mt-8">
+      <footer className="max-w-5xl md:max-w-none w-full mx-auto px-4 md:px-4 pt-8 pb-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500 border-t border-slate-200/80 mt-8">
         <span>© 2026 Lembrei.Art — Todos os direitos reservados.</span>
         <nav aria-label="Links legais" className="flex items-center gap-4">
           <a href="/policy" className="hover:text-indigo-600 underline underline-offset-2 transition-colors">
@@ -1035,7 +1035,7 @@ export default function App() {
       {/* Floating Bottom Bar for Checkout */}
       {userRole === 'CLIENTE' && !pedidoConcluido && (
         <div className="fixed bottom-0 left-0 right-0 z-30 bg-slate-900/95 backdrop-blur-md border-t border-slate-800 px-4 py-3 shadow-xl">
-          <div className="max-w-5xl mx-auto flex items-center justify-between gap-3">
+          <div className="max-w-5xl md:max-w-none mx-auto flex items-center justify-between gap-3">
             <div className="flex items-center gap-3">
               <div className="w-9 h-9 rounded-lg bg-indigo-500/20 border border-indigo-400/30 flex items-center justify-center text-indigo-300">
                 <ShoppingBag className="w-4 h-4" />
