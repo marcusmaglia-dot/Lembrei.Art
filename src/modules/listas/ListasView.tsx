@@ -96,7 +96,6 @@ export const ListasView: React.FC<ListasViewProps> = ({
             <tr className="border-b border-slate-200 text-[11px] uppercase text-slate-400">
               <th className="py-2 pr-3">Entidade / Cliente</th>
               <th className="py-2 pr-3">Status (Banco)</th>
-              <th className="py-2 pr-3">Eventos no Calendário (1:N)</th>
               {propriedades.map((prop) => (
                 <th key={prop.id} className="py-2 pr-3">
                   {prop.nome}
@@ -156,21 +155,6 @@ export const ListasView: React.FC<ListasViewProps> = ({
                         <Tag className="w-3 h-3" />
                         {p.etapaKanban || 'Orçamento'}
                       </span>
-                    </td>
-                    <td className="py-2.5 pr-3">
-                      <div className="flex flex-wrap gap-1">
-                        {datas.map((d, idx) => (
-                          <button
-                            key={idx}
-                            type="button"
-                            onClick={onIrParaCalendario}
-                            className="px-2 py-0.5 rounded bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 text-[10px] font-mono inline-flex items-center gap-1 cursor-pointer"
-                          >
-                            <Calendar className="w-3 h-3" />
-                            {d.etapa}: {d.data}
-                          </button>
-                        ))}
-                      </div>
                     </td>
                     {propriedades.map((prop) => (
                       <td key={prop.id} className="py-2.5 pr-3">

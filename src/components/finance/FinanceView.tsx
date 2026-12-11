@@ -1,13 +1,20 @@
 import React, { useMemo, useState } from 'react';
-import { PedidoConfirmado } from '../../types';
-import { DollarSign, CheckCircle2, Clock, FileText, Search } from 'lucide-react';
+import { PedidoConfirmado, KanbanStage } from '../../types';
+import { DollarSign, CheckCircle2, Clock, FileText } from 'lucide-react';
 
 interface FinanceViewProps {
   pedidos: PedidoConfirmado[];
+  etapas?: KanbanStage[];
   onSelectPedido?: (orderID: string) => void;
+  onMoverPedidoEtapa?: (orderID: string, fromStage: string, toStage: string) => void;
 }
 
-export const FinanceView: React.FC<FinanceViewProps> = ({ pedidos, onSelectPedido }) => {
+export const FinanceView: React.FC<FinanceViewProps> = ({
+  pedidos,
+  etapas = [],
+  onSelectPedido,
+  onMoverPedidoEtapa,
+}) => {
   const [busca, setBusca] = useState('');
   const [filtroStatus, setFiltroStatus] = useState<'TODOS' | 'CARRINHO' | 'ORCAMENTO' | 'CONFIRMADO'>('TODOS');
   const [quitados, setQuitados] = useState<Record<string, boolean>>({});
@@ -86,17 +93,7 @@ export const FinanceView: React.FC<FinanceViewProps> = ({ pedidos, onSelectPedid
 
       {/* Tabela Financeira de Lançamentos */}
       <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="relative flex-1 max-w-sm">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={busca}
-              onChange={(e) => setBusca(e.target.value)}
-              placeholder="Buscar por pedido, cliente ou e-mail..."
-              className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500"
-            />
-          </div>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-end gap-3">
 
           <div className="flex flex-wrap gap-1.5">
             {(['TODOS', 'CARRINHO', 'ORCAMENTO', 'CONFIRMADO'] as const).map((st) => (
@@ -156,10 +153,27 @@ export const FinanceView: React.FC<FinanceViewProps> = ({ pedidos, onSelectPedid
                         <div className="font-bold text-slate-800">{p.nome}</div>
                         <div className="text-[11px] text-slate-400">{p.email || 'Sem e-mail'}</div>
                       </td>
-                      <td className="py-2.5 pr-3">
-                        <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-bold text-[10px]">
-                          {p.etapaKanban || 'Orçamento'}
-                        </span>
+                      <td className="py-2.5 pr-3" onClick={(e) => e.stopPropagation()}>
+                        {etapas.length > 0 && onMoverPedidoEtapa ? (
+                          <select
+                            value={p.etapaKanban || 'Orçamento'}
+                            onChange={(e) =>
+                              onMoverPedidoEtapa(p.orderID, p.etapaKanban || 'Orçamento', e.target.value)
+                            }
+                            aria-label={`Etapa Kanban de ${p.nome}`}
+                            className="px-2 py-1 rounded-full bg-slate-100 hover:bg-indigo-50 text-slate-700 font-bold text-[10px] border border-slate-200 cursor-pointer focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                          >
+                            {etapas.map((et) => (
+                              <option key={et.id} value={et.nome}>
+                                {et.nome}
+                              </option>
+                            ))}
+                          </select>
+                        ) : (
+                          <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-bold text-[10px]">
+                            {p.etapaKanban || 'Orçamento'}
+                          </span>
+                        )}
                       </td>
                       <td className="py-2.5 pr-3 font-mono font-bold text-emerald-600">
                         R$ {p.valorTotalGeral.toFixed(2)}

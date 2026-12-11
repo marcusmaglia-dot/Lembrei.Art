@@ -7,6 +7,7 @@ interface CalendarOrdersViewProps {
   googleCalendarConnected?: boolean;
   onConectarGoogleAgenda?: () => Promise<void> | void;
   onSelectPedido?: (orderID: string) => void;
+  onMoverDataPedido?: (orderID: string, toDate: string) => void;
 }
 
 const DIAS_SEMANA = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
@@ -16,12 +17,14 @@ export const CalendarOrdersView: React.FC<CalendarOrdersViewProps> = ({
   googleCalendarConnected = false,
   onConectarGoogleAgenda,
   onSelectPedido,
+  onMoverDataPedido,
 }) => {
   const [mesAtual, setMesAtual] = useState(() => {
     const hoje = new Date();
     return new Date(hoje.getFullYear(), hoje.getMonth(), 1);
   });
   const [sincronizados, setSincronizados] = useState<Record<string, boolean>>({});
+  const [draggedOrderId, setDraggedOrderId] = useState<string | null>(null);
 
   const ano = mesAtual.getFullYear();
   const mes = mesAtual.getMonth();
@@ -140,9 +143,21 @@ export const CalendarOrdersView: React.FC<CalendarOrdersViewProps> = ({
             return <div key={`empty-${idx}`} className="min-h-24 rounded-xl bg-slate-50/50" />;
           }
           const lista = pedidosPorDia[String(dia)] || [];
+          const pad = (n: number) => String(n).padStart(2, '0');
+          const dataDiaStr = `${ano}-${pad(mes + 1)}-${pad(dia)}`;
           return (
             <div
               key={dia}
+              onDragOver={(e) => {
+                if (draggedOrderId) e.preventDefault();
+              }}
+              onDrop={(e) => {
+                e.preventDefault();
+                if (draggedOrderId && onMoverDataPedido) {
+                  onMoverDataPedido(draggedOrderId, dataDiaStr);
+                }
+                setDraggedOrderId(null);
+              }}
               className="min-h-24 rounded-xl border border-slate-200/80 p-1.5 text-left flex flex-col gap-1 bg-white"
             >
               <span className="text-[11px] font-bold text-slate-500">{dia}</span>
@@ -151,6 +166,9 @@ export const CalendarOrdersView: React.FC<CalendarOrdersViewProps> = ({
                   <button
                     key={p.orderID}
                     type="button"
+                    draggable={Boolean(onMoverDataPedido)}
+                    onDragStart={() => setDraggedOrderId(p.orderID)}
+                    onDragEnd={() => setDraggedOrderId(null)}
                     onClick={() => onSelectPedido?.(p.orderID)}
                     title="Expandir compromisso"
                     style={p.cor ? { borderLeft: `3px solid ${p.cor}` } : undefined}

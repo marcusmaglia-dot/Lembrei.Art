@@ -216,6 +216,10 @@ export default function App() {
           cupomAplicado: row.cupom_aplicado ? String(row.cupom_aplicado) : undefined,
           valorDescontoCupom: Number(row.valor_desconto_cupom || 0),
           livros: Array.isArray(row.livros) ? (row.livros as PedidoConfirmado['livros']) : [],
+          cor: row.cor ? String(row.cor) : undefined,
+          emoji: row.emoji ? String(row.emoji) : undefined,
+          etapaDatas: Array.isArray(row.etapa_datas) ? (row.etapa_datas as PedidoConfirmado['etapaDatas']) : undefined,
+          dataLivre: row.data_livre ? String(row.data_livre) : undefined,
         }));
 
         setPedidosRegistrados((prev) => {
@@ -586,8 +590,29 @@ export default function App() {
 
   // Kanban Stage Handlers
   const handleMoverPedidoEtapa = (orderID: string, novaEtapaNome: string) => {
+    const agora = new Date().toISOString();
+    const ator = userEmail || userRole || 'system';
     setPedidosRegistrados((prev) =>
-      prev.map((p) => (p.orderID === orderID ? { ...p, etapaKanban: novaEtapaNome } : p))
+      prev.map((p) => {
+        if (p.orderID !== orderID) return p;
+        const etapaAnterior = p.etapaKanban || 'Orçamento';
+        const historicoAtual = p.historicoEvolucao || [
+          { etapa: etapaAnterior, timestamp: p.timestamp, actor: 'system' },
+        ];
+        return {
+          ...p,
+          etapaKanban: novaEtapaNome,
+          updatedAt: agora,
+          historicoEvolucao: [
+            ...historicoAtual,
+            {
+              etapa: `moveu de "${etapaAnterior}" para "${novaEtapaNome}"`,
+              timestamp: agora,
+              actor: ator,
+            },
+          ],
+        };
+      })
     );
   };
 
@@ -964,16 +989,29 @@ export default function App() {
                   }
                 }}
                 onAtualizarDatasPedido={(orderID, datas) => {
+                  const agora = new Date().toISOString();
+                  const ator = userEmail || userRole || 'system';
                   setPedidosRegistrados((prev) =>
-                    prev.map((p) =>
-                      p.orderID === orderID
-                        ? {
-                            ...p,
-                            ...(datas.etapaDatas !== undefined ? { etapaDatas: datas.etapaDatas } : {}),
-                            ...(datas.dataLivre !== undefined ? { dataLivre: datas.dataLivre } : {}),
-                          }
-                        : p
-                    )
+                    prev.map((p) => {
+                      if (p.orderID !== orderID) return p;
+                      const historicoAtual = p.historicoEvolucao || [
+                        { etapa: p.etapaKanban || 'Orçamento', timestamp: p.timestamp, actor: 'system' },
+                      ];
+                      const acao =
+                        datas.dataLivre !== undefined
+                          ? `definiu data livre: ${datas.dataLivre || 'removida'}`
+                          : `atualizou datas por etapa (${datas.etapaDatas?.length ?? 0})`;
+                      return {
+                        ...p,
+                        ...(datas.etapaDatas !== undefined ? { etapaDatas: datas.etapaDatas } : {}),
+                        ...(datas.dataLivre !== undefined ? { dataLivre: datas.dataLivre } : {}),
+                        updatedAt: agora,
+                        historicoEvolucao: [
+                          ...historicoAtual,
+                          { etapa: acao, timestamp: agora, actor: ator },
+                        ],
+                      };
+                    })
                   );
                   if (supabase) {
                     const updates: Record<string, unknown> = {};

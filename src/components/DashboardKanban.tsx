@@ -114,7 +114,7 @@ export const DashboardKanban: React.FC<DashboardKanbanProps> = ({
   const handleConfirmarMovimentacaoAdmin = (e: React.FormEvent) => {
     e.preventDefault();
     if (!pendingMove) return;
-    if (confirmInput.trim() !== pendingMove.toStage) return;
+    if (confirmInput.trim().toUpperCase() !== 'MOVER') return;
     onMoverPedidoEtapa(pendingMove.orderID, pendingMove.toStage);
     setPendingMove(null);
     setConfirmInput('');
@@ -200,12 +200,19 @@ export const DashboardKanban: React.FC<DashboardKanbanProps> = ({
           googleCalendarConnected={googleCalendarConnected}
           onConectarGoogleAgenda={onConectarGoogleAgenda}
           onSelectPedido={(id) => setSelectedPedidoId(id)}
+          onMoverDataPedido={(orderID, toDate) => {
+            onAtualizarDatasPedido?.(orderID, { dataLivre: toDate });
+          }}
         />
       )}
 
       {viewMode === 'financeiro' && (
         <FinanceView
+          etapas={etapas}
           onSelectPedido={(id) => setSelectedPedidoId(id)}
+          onMoverPedidoEtapa={(orderID, fromStage, toStage) =>
+            handleSolicitarMovimentacao(orderID, fromStage, toStage)
+          }
           pedidos={
             buscaAtiva
               ? pedidos.filter(
@@ -248,6 +255,18 @@ export const DashboardKanban: React.FC<DashboardKanbanProps> = ({
                 const q = buscaAtiva;
                 const pedidosNaEtapa = pedidos.filter((p) => {
                   if ((p.etapaKanban || 'Orçamento') !== etapa.nome) return false;
+                  if (!q) return true;
+                  return (
+                    p.orderID.toLowerCase().includes(q) ||
+                    p.nome.toLowerCase().includes(q) ||
+                    p.email.toLowerCase().includes(q) ||
+                    etapa.nome.toLowerCase().includes(q)
+                  );
+                });
+                const atalhosNaEtapa = pedidos.filter((p) => {
+                  if ((p.etapaKanban || 'Orçamento') === etapa.nome) return false;
+                  const temDataNaEtapa = p.etapaDatas?.some((ed) => ed.etapa === etapa.nome);
+                  if (!temDataNaEtapa) return false;
                   if (!q) return true;
                   return (
                     p.orderID.toLowerCase().includes(q) ||
@@ -447,6 +466,47 @@ export const DashboardKanban: React.FC<DashboardKanbanProps> = ({
                           );
                         })
                       )}
+
+                      {/* Cards Filhos (Atalhos visuais de datas agendadas) */}
+                      {atalhosNaEtapa.map((p) => {
+                        const dataAgendada = p.etapaDatas?.find((ed) => ed.etapa === etapa.nome)?.data;
+                        return (
+                          <div
+                            key={`atalho-${p.orderID}-${etapa.id}`}
+                            draggable
+                            onDragStart={() =>
+                              setDraggedCard({
+                                orderID: p.orderID,
+                                fromStage: p.etapaKanban || 'Orçamento',
+                              })
+                            }
+                            onDragEnd={() => {
+                              setDraggedCard(null);
+                              setDragOverStage(null);
+                            }}
+                            onClick={() => setSelectedPedidoId(p.orderID)}
+                            style={p.cor ? { borderLeft: `4px solid ${p.cor}` } : undefined}
+                            className="rounded-xl p-2.5 border-2 border-dashed border-slate-300 bg-white hover:border-indigo-300 transition-colors cursor-grab active:cursor-grabbing space-y-1 shadow-xs"
+                            title="Atalho — clique para abrir ou arraste para mover o pedido pai"
+                          >
+                            <div className="flex items-center justify-between gap-1">
+                              <span className="font-mono text-[10px] font-bold text-indigo-600">
+                                {p.orderID}
+                              </span>
+                              {dataAgendada && (
+                                <span className="font-mono text-[10px] font-bold text-slate-500">
+                                  {dataAgendada}
+                                </span>
+                              )}
+                            </div>
+                            <div className="font-bold text-slate-900 text-xs flex items-center gap-1">
+                              {p.emoji && <span>{p.emoji}</span>}
+                              <span className="truncate">{p.nome}</span>
+                            </div>
+                            <div className="font-mono text-[10px] text-slate-500">{p.orderID}</div>
+                          </div>
+                        );
+                      })}
                     </div>
                   </div>
                 );
@@ -586,37 +646,26 @@ export const DashboardKanban: React.FC<DashboardKanbanProps> = ({
 
       {/* Modal de Confirmação Digitada para Admins */}
       {pendingMove && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <form
-            onSubmit={handleConfirmarMovimentacaoAdmin}
-            className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-amber-300 space-y-4"
-          >
-            <div className="flex items-center gap-3 text-amber-600">
+        <dialog
+          open
+          className="fixed inset-0 z-50 m-auto rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 bg-white backdrop:bg-slate-900/60"
+        >
+          <form onSubmit={handleConfirmarMovimentacaoAdmin} className="space-y-4">
+            <div className="flex items-center gap-3 text-indigo-600">
               <AlertTriangle className="w-6 h-6 shrink-0" />
-              <h3 className="font-bold text-lg text-slate-900">Alteração Manual de Status Protegido</h3>
+              <h3 className="font-bold text-lg text-slate-900">ATENÇÃO</h3>
             </div>
-            <p className="text-sm text-slate-600">
-              Você está prestes a mover manualmente o pedido{' '}
-              <span className="font-mono font-bold text-slate-800">#{pendingMove.orderID}</span> de{' '}
-              <span className="font-bold text-slate-800">{pendingMove.fromStage}</span> para{' '}
-              <span className="font-bold text-amber-700">{pendingMove.toStage}</span>.
-            </p>
-            <p className="text-xs text-slate-500">
-              Os status <strong>Carrinho</strong>, <strong>Orçamento</strong> e{' '}
-              <strong>Pedido confirmado$$</strong> são normalmente alterados automaticamente pelo sistema.
-              Para confirmar esta alteração manual, digite exatamente o status de destino abaixo:
-            </p>
             <div className="space-y-1">
               <label className="block text-xs font-bold text-slate-700">
-                Digite: <span className="font-mono text-amber-700 select-all">{pendingMove.toStage}</span>
+                Digite: <span className="font-mono text-indigo-600 select-all">MOVER</span>
               </label>
               <input
                 type="text"
                 autoFocus
                 value={confirmInput}
                 onChange={(e) => setConfirmInput(e.target.value)}
-                placeholder={pendingMove.toStage}
-                className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-amber-500"
+                placeholder="MOVER"
+                className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500"
               />
             </div>
             <div className="flex justify-end gap-2 pt-2">
@@ -632,14 +681,14 @@ export const DashboardKanban: React.FC<DashboardKanbanProps> = ({
               </button>
               <button
                 type="submit"
-                disabled={confirmInput.trim() !== pendingMove.toStage}
-                className="px-4 py-2 rounded-xl bg-amber-600 text-white text-sm font-bold hover:bg-amber-500 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                disabled={confirmInput.trim().toUpperCase() !== 'MOVER'}
+                className="px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-bold hover:bg-indigo-500 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
               >
                 Confirmar Alteração
               </button>
             </div>
           </form>
-        </div>
+        </dialog>
       )}
     </div>
   );

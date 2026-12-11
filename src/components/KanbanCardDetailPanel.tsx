@@ -313,6 +313,30 @@ export const KanbanCardDetailPanel: React.FC<KanbanCardDetailPanelProps> = ({
           </div>
         </div>
 
+        {/* Cards Filhos (Atalhos no Kanban) */}
+        {(() => {
+          const filhos = etapaDatas.filter((ed) => ed.etapa !== (pedido.etapaKanban || 'Orçamento'));
+          if (filhos.length === 0) return null;
+          return (
+            <div className="rounded-xl border border-slate-200 p-3 space-y-2">
+              <span className="font-bold text-slate-800 block">
+                Cards Filhos (Atalhos no Kanban) ({filhos.length})
+              </span>
+              <div className="space-y-1.5">
+                {filhos.map((f, idx) => (
+                  <div
+                    key={`${f.etapa}-${f.data}-${idx}`}
+                    className="flex items-center justify-between px-2.5 py-1.5 rounded-lg border border-dashed border-slate-300 bg-slate-50/70"
+                  >
+                    <span className="font-semibold text-slate-800">{f.etapa}</span>
+                    <span className="font-mono text-[11px] text-slate-500">{f.data}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          );
+        })()}
+
         {/* Notas / Histórico (Preparado para CRM) */}
         <div className="rounded-xl border border-slate-200 p-3 space-y-2">
           <span className="font-bold text-slate-800 flex items-center gap-1.5">
@@ -340,13 +364,15 @@ export const KanbanCardDetailPanel: React.FC<KanbanCardDetailPanelProps> = ({
           </button>
 
           {mostrarEvolucao && (
-            <div className="mt-2 space-y-1.5 bg-slate-50 rounded-xl p-3 border border-slate-200/70">
-              {historico.map((ev, idx) => (
-                <div key={idx} className="flex items-center justify-between gap-2 text-[11px]">
-                  <span className="font-bold text-slate-800">{ev.etapa}</span>
-                  <span className="text-slate-500 font-mono">
-                    {new Date(ev.timestamp).toLocaleString('pt-BR')} •{' '}
-                    <strong className="text-indigo-700">{ev.actor}</strong>
+            <div className="mt-2 space-y-2 bg-slate-50 rounded-xl p-3 border border-slate-200/70">
+              {[...historico].reverse().map((ev, idx) => (
+                <div key={idx} className="flex items-start justify-between gap-2 text-[11px] border-b border-slate-200/60 last:border-b-0 pb-1.5 last:pb-0">
+                  <div>
+                    <span className="font-bold text-indigo-700">{ev.actor}</span>{' '}
+                    <span className="text-slate-800">{ev.etapa}</span>
+                  </div>
+                  <span className="text-slate-400 font-mono shrink-0">
+                    {new Date(ev.timestamp).toLocaleString('pt-BR')}
                   </span>
                 </div>
               ))}
