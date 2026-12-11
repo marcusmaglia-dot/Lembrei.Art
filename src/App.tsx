@@ -605,6 +605,10 @@ export default function App() {
   const handleMoverPedidoEtapa = (orderID: string, novaEtapaNome: string) => {
     const agora = new Date().toISOString();
     const ator = userEmail || userRole || 'system';
+    void supabase
+      .from('kanban_orders')
+      .update({ etapa_kanban: novaEtapaNome, updated_at: agora })
+      .eq('order_id', orderID);
     setPedidosRegistrados((prev) =>
       prev.map((p) => {
         if (p.orderID !== orderID) return p;
@@ -633,6 +637,12 @@ export default function App() {
             subject: `[Lembrei.Art] Chave PIX Única do Pedido ${p.orderID} (Validade 24h)`,
             text: textoFinal,
             html: `<p>${textoFinal.replace(/\n/g, '<br />')}</p>`,
+          }).then((res) => {
+            if (!res.success) {
+              console.error('[PIX ENVIADO] Falha ao enviar e-mail via Resend:', res.error);
+            } else {
+              console.log('[PIX ENVIADO] E-mail enviado com sucesso. ID:', res.id);
+            }
           });
         }
         const historicoAtual = p.historicoEvolucao || [
