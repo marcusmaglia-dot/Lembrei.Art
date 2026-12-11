@@ -215,5 +215,6 @@ export interface PedidoConfirmado extends PedidoPayload {
   historicoEvolucao?: { etapa: string; timestamp: string; actor: string }[];
   cor?: string;
   emoji?: string;
+  pixChaveUnica?: string;
 }
 

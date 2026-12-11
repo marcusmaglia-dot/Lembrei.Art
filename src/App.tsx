@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigation } from './hooks/useNavigation';
 import { supabase } from './lib/supabase';
+import { sendEmail } from './services/emailService';
 import {
   LivroItem,
   ConfigParametros,
@@ -28,6 +29,8 @@ import { LoginModal } from './components/LoginModal';
 import { SettingsPage } from './components/SettingsPage';
 import { CouponsPage } from './components/CouponsPage';
 import { DashboardKanban } from './components/DashboardKanban';
+import { PessoasView } from './modules/pessoas/PessoasView';
+import { promoverClienteDePedido } from './modules/pessoas/services/pessoasService';
 import { NotificationConfigPage } from './components/NotificationConfigPage';
 import { DynamicDiscountModal } from './components/DynamicDiscountModal';
 
@@ -118,19 +121,20 @@ export default function App() {
   const [etapasKanban, setEtapasKanban] = useState<KanbanStage[]>([
     { id: 'stg-1', nome: 'Carrinho', ordem: 1 },
     { id: 'stg-2', nome: 'Orçamento', ordem: 2 },
-    { id: 'stg-3', nome: 'Pedido confirmado$$', ordem: 3 },
-    { id: 'stg-4', nome: 'Artes Recebidas', ordem: 4 },
-    { id: 'stg-5', nome: 'Curadoria', ordem: 5 },
-    { id: 'stg-6', nome: 'Artes Digitalizadas', ordem: 6 },
-    { id: 'stg-7', nome: 'Artes Tratadas', ordem: 7 },
-    { id: 'stg-8', nome: 'Livro Formatado', ordem: 8 },
-    { id: 'stg-9', nome: 'Arquivo enviado Produção', ordem: 9 },
-    { id: 'stg-10', nome: 'Em produção', ordem: 10 },
-    { id: 'stg-11', nome: 'Livro Despachado', ordem: 11 },
-    { id: 'stg-12', nome: 'Livro Entregue', ordem: 12 },
-    { id: 'stg-13', nome: 'Reclamação', ordem: 13 },
-    { id: 'stg-14', nome: 'Feed Back', ordem: 14 },
-    { id: 'stg-15', nome: 'Token Desconto', ordem: 15 },
+    { id: 'stg-pix', nome: 'PIX ENVIADO', ordem: 3 },
+    { id: 'stg-3', nome: 'Pedido confirmado$$', ordem: 4 },
+    { id: 'stg-4', nome: 'Artes Recebidas', ordem: 5 },
+    { id: 'stg-5', nome: 'Curadoria', ordem: 6 },
+    { id: 'stg-6', nome: 'Artes Digitalizadas', ordem: 7 },
+    { id: 'stg-7', nome: 'Artes Tratadas', ordem: 8 },
+    { id: 'stg-8', nome: 'Livro Formatado', ordem: 9 },
+    { id: 'stg-9', nome: 'Arquivo enviado Produção', ordem: 10 },
+    { id: 'stg-10', nome: 'Em produção', ordem: 11 },
+    { id: 'stg-11', nome: 'Livro Despachado', ordem: 12 },
+    { id: 'stg-12', nome: 'Livro Entregue', ordem: 13 },
+    { id: 'stg-13', nome: 'Reclamação', ordem: 14 },
+    { id: 'stg-14', nome: 'Feed Back', ordem: 15 },
+    { id: 'stg-15', nome: 'Token Desconto', ordem: 16 },
   ]);
 
   // Dynamic Discount Messages State
@@ -139,6 +143,13 @@ export default function App() {
       id: 'MSG-001',
       titulo: 'Desconto Combo 2 Tamanhos',
       mensagem: 'Leve o mesmo livro nos dois tamanhos (Fine.Art e Pocket) e ganhe 15% de desconto no Pocket!',
+      ativo: true,
+    },
+    {
+      id: 'MSG-PIX-24H',
+      titulo: 'E-mail PIX ENVIADO (Validade 24h)',
+      mensagem:
+        'Olá {{nome}}, segue a sua chave PIX única para pagamento do pedido {{orderID}} no valor de R$ {{valorTotal}}: {{pixChaveUnica}}. Atenção: esta chave tem validade de 24 horas.',
       ativo: true,
     },
   ]);
@@ -184,6 +195,7 @@ export default function App() {
         p_valor_desconto_cupom: pedido.valorDescontoCupom || 0,
         p_livros: pedido.livros || [],
         p_updated_at: pedido.updatedAt || new Date().toISOString(),
+        p_pix_chave_unica: pedido.pixChaveUnica || null,
       });
     } catch {
       // Fallback silencioso caso a RPC ainda não exista ou esteja offline
@@ -220,6 +232,7 @@ export default function App() {
           emoji: row.emoji ? String(row.emoji) : undefined,
           etapaDatas: Array.isArray(row.etapa_datas) ? (row.etapa_datas as PedidoConfirmado['etapaDatas']) : undefined,
           dataLivre: row.data_livre ? String(row.data_livre) : undefined,
+          pixChaveUnica: row.pix_chave_unica ? String(row.pix_chave_unica) : undefined,
         }));
 
         setPedidosRegistrados((prev) => {
@@ -596,6 +609,32 @@ export default function App() {
       prev.map((p) => {
         if (p.orderID !== orderID) return p;
         const etapaAnterior = p.etapaKanban || 'Orçamento';
+        if (novaEtapaNome === 'Pedido confirmado$$') {
+          void promoverClienteDePedido(supabase, tenant?.id || 'default', {
+            nome: p.nome,
+            email: p.email,
+            endereco: p.endereco,
+          });
+        }
+        if (novaEtapaNome === 'PIX ENVIADO' && etapaAnterior !== 'PIX ENVIADO' && p.email) {
+          const templatePix = mensagensDinamicas.find((m) => m.id === 'MSG-PIX-24H' && m.ativo);
+          const chavePix = p.pixChaveUnica?.trim() || '(chave PIX não informada)';
+          const corpoBase =
+            templatePix?.mensagem ||
+            'Olá {{nome}}, segue a sua chave PIX única para pagamento do pedido {{orderID}} no valor de R$ {{valorTotal}}: {{pixChaveUnica}}. Atenção: esta chave tem validade de 24 horas.';
+          const textoFinal = corpoBase
+            .replace(/\{\{nome\}\}/g, p.nome || 'Cliente')
+            .replace(/\{\{orderID\}\}/g, p.orderID)
+            .replace(/\{\{valorTotal\}\}/g, p.valorTotalGeral.toFixed(2))
+            .replace(/\{\{pixChaveUnica\}\}/g, chavePix);
+
+          void sendEmail({
+            to: p.email,
+            subject: `[Lembrei.Art] Chave PIX Única do Pedido ${p.orderID} (Validade 24h)`,
+            text: textoFinal,
+            html: `<p>${textoFinal.replace(/\n/g, '<br />')}</p>`,
+          });
+        }
         const historicoAtual = p.historicoEvolucao || [
           { etapa: etapaAnterior, timestamp: p.timestamp, actor: 'system' },
         ];
@@ -998,7 +1037,9 @@ export default function App() {
                         { etapa: p.etapaKanban || 'Orçamento', timestamp: p.timestamp, actor: 'system' },
                       ];
                       const acao =
-                        datas.dataLivre !== undefined
+                        datas.pixChaveUnica !== undefined
+                          ? `atualizou Chave PIX Única`
+                          : datas.dataLivre !== undefined
                           ? `definiu data livre: ${datas.dataLivre || 'removida'}`
                           : `atualizou datas por etapa (${datas.etapaDatas?.length ?? 0})`;
                       return {
@@ -1035,17 +1076,6 @@ export default function App() {
 
             {abaAdminAtiva === 'regras' && (
               <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-4">
-                <div className="flex items-center justify-between pb-4 border-b border-slate-200">
-                  <h2 className="text-xl font-bold text-slate-900 uppercase">Regras de Preços & Curadoria</h2>
-                  <button
-                    onClick={() => setAbaAdminAtiva('cupons')}
-                    className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs uppercase tracking-wider flex items-center gap-2 shadow-xs"
-                  >
-                    <Ticket className="w-4 h-4" />
-                    <span>Acessar Cadastro de Cupons</span>
-                  </button>
-                </div>
-
                 {/* Reutiliza o ParametersModal inline */}
                 <ParametersModal
                   inline={true}
@@ -1131,6 +1161,10 @@ export default function App() {
                 regrasNotificacao={regrasNotificacao}
                 onSalvarRegras={(regras) => setRegrasNotificacao(regras)}
               />
+            )}
+
+            {abaAdminAtiva === 'pessoas' && (
+              <PessoasView supabase={supabase} tenantId={tenant?.id || 'default'} />
             )}
           </div>
         )}

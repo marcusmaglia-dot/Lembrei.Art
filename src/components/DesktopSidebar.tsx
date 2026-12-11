@@ -7,6 +7,7 @@ import {
   Sparkles,
   Download,
   Settings,
+  Users,
   User as UserIcon,
   LogOut,
   LogIn,
@@ -98,7 +99,8 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
         },
         { id: 'cupons', label: 'Cupons', icon: Ticket, active: abaAtiva === 'cupons', action: () => onSelectAba('cupons') },
         { id: 'mensagens', label: 'Mensagens', icon: MessageSquare, active: abaAtiva === 'mensagens', action: () => onSelectAba('mensagens') },
-        { id: 'regras', label: 'Regras', icon: SlidersHorizontal, active: abaAtiva === 'regras', action: () => onSelectAba('regras') },
+        { id: 'regras', label: 'Precificação', icon: SlidersHorizontal, active: abaAtiva === 'regras', action: () => onSelectAba('regras') },
+        { id: 'pessoas', label: 'Pessoas', icon: Users, active: abaAtiva === 'pessoas', action: () => onSelectAba('pessoas') },
       ]
     : [];
 

@@ -172,6 +172,7 @@ export const ParametersModal: React.FC<ParametersModalProps> = ({
   const content = (
     <div className={inline ? 'w-full bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden' : 'relative w-full max-w-2xl bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden my-8'}>
         {/* Header */}
+        {!inline && (
         <div className="bg-slate-900 text-white p-5 sm:p-6 flex items-center justify-between border-b border-slate-800">
           <div>
             <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 text-[10px] font-bold uppercase tracking-wider mb-1.5 border border-indigo-400/30">
@@ -191,6 +192,7 @@ export const ParametersModal: React.FC<ParametersModalProps> = ({
             <X className="w-4 h-4" />
           </button>
         </div>
+        )}
 
         {/* Feedback Message Banner */}
         {mensagemStatus && (

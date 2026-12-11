@@ -26,7 +26,7 @@ interface KanbanCardDetailPanelProps {
   onIrParaFinanceiro: () => void;
   onDeletarPedido?: (orderID: string) => void;
   onQualificarPedido?: (orderID: string, qual: { cor?: string; emoji?: string }) => void;
-  onAtualizarDatasPedido?: (orderID: string, datas: { etapaDatas?: { etapa: string; data: string }[]; dataLivre?: string }) => void;
+  onAtualizarDatasPedido?: (orderID: string, datas: { etapaDatas?: { etapa: string; data: string }[]; dataLivre?: string; pixChaveUnica?: string }) => void;
 }
 
 export const KanbanCardDetailPanel: React.FC<KanbanCardDetailPanelProps> = ({
@@ -42,6 +42,7 @@ export const KanbanCardDetailPanel: React.FC<KanbanCardDetailPanelProps> = ({
   const dataInicial = new Date(pedido.updatedAt || pedido.timestamp).toISOString().slice(0, 10);
   const [dataEntrega, setDataEntrega] = useState(dataInicial);
   const [dataLivre, setDataLivre] = useState(pedido.dataLivre || '');
+  const [pixChaveUnica, setPixChaveUnica] = useState(pedido.pixChaveUnica || '');
   const [etapaDatas, setEtapaDatas] = useState<{ etapa: string; data: string }[]>(
     pedido.etapaDatas || [{ etapa: pedido.etapaKanban || 'Orçamento', data: dataInicial }]
   );
@@ -276,6 +277,22 @@ export const KanbanCardDetailPanel: React.FC<KanbanCardDetailPanelProps> = ({
             <span className="font-mono font-bold text-emerald-600 text-sm">
               R$ {pedido.valorTotalGeral.toFixed(2)}
             </span>
+          </div>
+          <div className="pt-2 border-t border-slate-100 space-y-1">
+            <label className="block text-[11px] font-bold text-slate-600">
+              Chave PIX Única (validade 24h)
+            </label>
+            <input
+              type="text"
+              value={pixChaveUnica}
+              onChange={(e) => {
+                const val = e.target.value;
+                setPixChaveUnica(val);
+                onAtualizarDatasPedido?.(pedido.orderID, { pixChaveUnica: val });
+              }}
+              placeholder="Cole aqui a chave PIX única do pedido..."
+              className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-mono text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            />
           </div>
           {pedido.valorTotalCuradoria > 0 && (
             <div className="flex items-center justify-between text-slate-500 text-[11px]">

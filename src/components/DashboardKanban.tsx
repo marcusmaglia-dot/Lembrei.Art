@@ -28,7 +28,7 @@ import { KanbanCardDetailPanel } from './KanbanCardDetailPanel';
 import { ListasView } from '../modules/listas/ListasView';
 import { isSystemColumn } from '../modules/kanban/domain/columnGovernance';
 
-const PROTECTED_STATUSES = ['Carrinho', 'Orçamento', 'Pedido confirmado$$'];
+const PROTECTED_STATUSES = ['Carrinho', 'Orçamento', 'PIX ENVIADO', 'Pedido confirmado$$'];
 
 interface DashboardKanbanProps {
   userRole: UserRole;
@@ -37,7 +37,7 @@ interface DashboardKanbanProps {
   onMoverPedidoEtapa: (orderID: string, novaEtapaId: string) => void;
   onDeletarPedido?: (orderID: string) => void;
   onQualificarPedido?: (orderID: string, qual: { cor?: string; emoji?: string }) => void;
-  onAtualizarDatasPedido?: (orderID: string, datas: { etapaDatas?: { etapa: string; data: string }[]; dataLivre?: string }) => void;
+  onAtualizarDatasPedido?: (orderID: string, datas: { etapaDatas?: { etapa: string; data: string }[]; dataLivre?: string; pixChaveUnica?: string }) => void;
   onAdicionarEtapa?: (nomeEtapa: string) => void;
   onRemoverEtapa?: (etapaId: string) => void;
   onIrParaNotificacoes: () => void;

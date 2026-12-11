@@ -9,6 +9,7 @@ export interface GovernedKanbanColumn {
 const SYSTEM_FIXED_COLUMNS = [
   'Carrinho',
   'Orçamento',
+  'PIX ENVIADO',
   'Pedido confirmado$$',
 ];
 
