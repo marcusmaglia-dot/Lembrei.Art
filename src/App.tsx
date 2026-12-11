@@ -953,6 +953,7 @@ export default function App() {
 
                 {/* Reutiliza o ParametersModal inline */}
                 <ParametersModal
+                  inline={true}
                   isOpen={true}
                   config={config}
                   appsScriptUrl={appsScriptUrl}

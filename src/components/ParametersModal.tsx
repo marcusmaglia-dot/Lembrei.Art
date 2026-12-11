@@ -5,6 +5,7 @@ import { SlidersHorizontal, RotateCcw, Check, X, ShieldAlert, BookOpen, Percent,
 
 interface ParametersModalProps {
   isOpen: boolean;
+  inline?: boolean;
   config: ConfigParametros;
   appsScriptUrl?: string;
   onSalvar: (novaConfig: ConfigParametros) => void;
@@ -13,6 +14,7 @@ interface ParametersModalProps {
 
 export const ParametersModal: React.FC<ParametersModalProps> = ({
   isOpen,
+  inline = false,
   config: configInicial,
   appsScriptUrl,
   onSalvar,
@@ -167,9 +169,8 @@ export const ParametersModal: React.FC<ParametersModalProps> = ({
     }, 1000);
   };
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/80 backdrop-blur-sm overflow-y-auto animate-fadeIn">
-      <div className="relative w-full max-w-2xl bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden my-8">
+  const content = (
+    <div className={inline ? 'w-full bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden' : 'relative w-full max-w-2xl bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden my-8'}>
         {/* Header */}
         <div className="bg-slate-900 text-white p-5 sm:p-6 flex items-center justify-between border-b border-slate-800">
           <div>
@@ -410,6 +411,13 @@ export const ParametersModal: React.FC<ParametersModalProps> = ({
           </button>
         </div>
       </div>
+  );
+
+  if (inline) return content;
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/80 backdrop-blur-sm overflow-y-auto animate-fadeIn">
+      {content}
     </div>
   );
 };
