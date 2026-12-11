@@ -67,3 +67,4 @@ export function reorderKanbanColumns(
     columns: next.map((c, idx) => ({ ...c, ordem: idx + 1 })),
   };
 }
+

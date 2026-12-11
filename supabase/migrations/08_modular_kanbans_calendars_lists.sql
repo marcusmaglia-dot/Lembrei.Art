@@ -74,3 +74,4 @@ CREATE TABLE IF NOT EXISTS public.entity_calendar_links (
   created_at timestamptz NOT NULL DEFAULT now(),
   UNIQUE (entity_type, entity_id, calendar_event_id)
 );
+

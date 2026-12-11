@@ -35,6 +35,8 @@ interface DashboardKanbanProps {
   pedidos: PedidoConfirmado[];
   etapas: KanbanStage[];
   onMoverPedidoEtapa: (orderID: string, novaEtapaId: string) => void;
+  onDeletarPedido?: (orderID: string) => void;
+  onQualificarPedido?: (orderID: string, qual: { cor?: string; emoji?: string }) => void;
   onAdicionarEtapa?: (nomeEtapa: string) => void;
   onRemoverEtapa?: (etapaId: string) => void;
   onIrParaNotificacoes: () => void;
@@ -50,6 +52,8 @@ export const DashboardKanban: React.FC<DashboardKanbanProps> = ({
   pedidos,
   etapas,
   onMoverPedidoEtapa,
+  onDeletarPedido,
+  onQualificarPedido,
   onAdicionarEtapa,
   onRemoverEtapa,
   onIrParaNotificacoes,
@@ -188,6 +192,8 @@ export const DashboardKanban: React.FC<DashboardKanbanProps> = ({
           }
           googleCalendarConnected={googleCalendarConnected}
           onConectarGoogleAgenda={onConectarGoogleAgenda}
+          onDeletarPedido={onDeletarPedido}
+          onQualificarPedido={onQualificarPedido}
         />
       )}
 
@@ -221,6 +227,8 @@ export const DashboardKanban: React.FC<DashboardKanbanProps> = ({
               : pedidos
           }
           onIrParaCalendario={() => setViewMode('calendario')}
+          onDeletarPedido={onDeletarPedido}
+          onQualificarPedido={onQualificarPedido}
         />
       )}
 
@@ -526,6 +534,8 @@ export const DashboardKanban: React.FC<DashboardKanbanProps> = ({
                 onClose={() => setSelectedPedidoId(null)}
                 onIrParaCalendario={() => setViewMode('calendario')}
                 onIrParaFinanceiro={() => setViewMode('financeiro')}
+                onDeletarPedido={onDeletarPedido}
+                onQualificarPedido={onQualificarPedido}
               />
             );
           })()}

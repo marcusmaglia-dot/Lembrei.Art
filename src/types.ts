@@ -213,5 +213,7 @@ export interface PedidoConfirmado extends PedidoPayload {
   etapaDatas?: { etapa: string; data: string }[];
   dataLivre?: string;
   historicoEvolucao?: { etapa: string; timestamp: string; actor: string }[];
+  cor?: string;
+  emoji?: string;
 }
 

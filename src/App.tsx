@@ -936,6 +936,25 @@ export default function App() {
                 pedidos={pedidosRegistrados}
                 etapas={etapasKanban}
                 onMoverPedidoEtapa={handleMoverPedidoEtapa}
+                onDeletarPedido={(orderID) => {
+                  setPedidosRegistrados((prev) => prev.filter((p) => p.orderID !== orderID));
+                  if (supabase) {
+                    void supabase.from('kanban_orders').delete().eq('order_id', orderID);
+                  }
+                }}
+                onQualificarPedido={(orderID, qual) => {
+                  setPedidosRegistrados((prev) =>
+                    prev.map((p) =>
+                      p.orderID === orderID
+                        ? {
+                            ...p,
+                            ...(qual.cor !== undefined ? { cor: qual.cor || undefined } : {}),
+                            ...(qual.emoji !== undefined ? { emoji: qual.emoji || undefined } : {}),
+                          }
+                        : p
+                    )
+                  );
+                }}
                 onAdicionarEtapa={handleAdicionarEtapaKanban}
                 onRemoverEtapa={handleRemoverEtapaKanban}
                 onIrParaNotificacoes={() => setAbaAdminAtiva('notificacoes')}

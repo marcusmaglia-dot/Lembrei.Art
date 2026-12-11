@@ -13,13 +13,18 @@ import {
   Plus,
   Trash2,
   History,
+  Palette,
+  Smile,
 } from 'lucide-react';
+import { DeleteConfirmDialog, ColorPickerDialog, EmojiPickerDialog } from './ItemDialogs';
 
 interface KanbanCardDetailPanelProps {
   pedido: PedidoConfirmado;
   onClose: () => void;
   onIrParaCalendario: () => void;
   onIrParaFinanceiro: () => void;
+  onDeletarPedido?: (orderID: string) => void;
+  onQualificarPedido?: (orderID: string, qual: { cor?: string; emoji?: string }) => void;
 }
 
 export const KanbanCardDetailPanel: React.FC<KanbanCardDetailPanelProps> = ({
@@ -27,6 +32,8 @@ export const KanbanCardDetailPanel: React.FC<KanbanCardDetailPanelProps> = ({
   onClose,
   onIrParaCalendario,
   onIrParaFinanceiro,
+  onDeletarPedido,
+  onQualificarPedido,
 }) => {
   const dataInicial = new Date(pedido.updatedAt || pedido.timestamp).toISOString().slice(0, 10);
   const [dataEntrega, setDataEntrega] = useState(dataInicial);
@@ -38,6 +45,9 @@ export const KanbanCardDetailPanel: React.FC<KanbanCardDetailPanelProps> = ({
   const [novaDataValor, setNovaDataValor] = useState(dataInicial);
   const [mostrarEvolucao, setMostrarEvolucao] = useState(false);
   const [notas, setNotas] = useState('');
+  const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+  const [showColorDialog, setShowColorDialog] = useState(false);
+  const [showEmojiDialog, setShowEmojiDialog] = useState(false);
 
   const historico = pedido.historicoEvolucao?.length
     ? pedido.historicoEvolucao
@@ -65,20 +75,58 @@ export const KanbanCardDetailPanel: React.FC<KanbanCardDetailPanelProps> = ({
   return (
     <aside className="fixed inset-0 z-40 md:static md:inset-auto md:z-auto w-full md:w-[420px] lg:w-[460px] shrink-0 bg-white md:rounded-2xl border border-slate-200 shadow-lg md:shadow-xs flex flex-col max-h-screen md:max-h-[680px] overflow-hidden">
       {/* Header */}
-      <div className="p-4 border-b border-slate-200 flex items-start justify-between gap-3 bg-slate-50/70">
+      <div
+        className="p-4 border-b border-slate-200 flex items-start justify-between gap-3 bg-slate-50/70"
+        style={pedido.cor ? { borderTop: `4px solid ${pedido.cor}` } : undefined}
+      >
         <div>
-          <span className="font-mono text-xs font-bold text-indigo-600">{pedido.orderID}</span>
+          <div className="flex items-center gap-1.5">
+            {pedido.emoji && <span className="text-base leading-none">{pedido.emoji}</span>}
+            <span className="font-mono text-xs font-bold text-indigo-600">{pedido.orderID}</span>
+          </div>
           <h3 className="font-bold text-slate-900 text-base leading-tight">{pedido.nome}</h3>
           <p className="text-xs text-slate-500">{pedido.email || 'Sem e-mail informado'}</p>
         </div>
-        <button
-          type="button"
-          onClick={onClose}
-          className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 cursor-pointer"
-          aria-label="Fechar painel"
-        >
-          <X className="w-4 h-4" />
-        </button>
+        <div className="flex items-center gap-1">
+          {onQualificarPedido && (
+            <>
+              <button
+                type="button"
+                onClick={() => setShowColorDialog(true)}
+                title="Qualificar com cor"
+                className="p-1.5 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-slate-200/60 cursor-pointer"
+              >
+                <Palette className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowEmojiDialog(true)}
+                title="Qualificar com emoji"
+                className="p-1.5 rounded-lg text-slate-500 hover:text-amber-600 hover:bg-slate-200/60 cursor-pointer"
+              >
+                <Smile className="w-4 h-4" />
+              </button>
+            </>
+          )}
+          {onDeletarPedido && (
+            <button
+              type="button"
+              onClick={() => setShowDeleteDialog(true)}
+              title="Excluir registro"
+              className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
+            >
+              <Trash2 className="w-4 h-4" />
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={onClose}
+            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 cursor-pointer"
+            aria-label="Fechar painel"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
       </div>
 
       {/* Body */}
@@ -291,6 +339,28 @@ export const KanbanCardDetailPanel: React.FC<KanbanCardDetailPanelProps> = ({
           )}
         </div>
       </div>
+
+      <DeleteConfirmDialog
+        open={showDeleteDialog}
+        itemLabel={`${pedido.orderID} — ${pedido.nome}`}
+        onClose={() => setShowDeleteDialog(false)}
+        onConfirm={() => {
+          onDeletarPedido?.(pedido.orderID);
+          onClose();
+        }}
+      />
+      <ColorPickerDialog
+        open={showColorDialog}
+        currentColor={pedido.cor}
+        onClose={() => setShowColorDialog(false)}
+        onSelectColor={(cor) => onQualificarPedido?.(pedido.orderID, { cor: cor ?? '' })}
+      />
+      <EmojiPickerDialog
+        open={showEmojiDialog}
+        currentEmoji={pedido.emoji}
+        onClose={() => setShowEmojiDialog(false)}
+        onSelectEmoji={(emoji) => onQualificarPedido?.(pedido.orderID, { emoji: emoji ?? '' })}
+      />
     </aside>
   );
 };

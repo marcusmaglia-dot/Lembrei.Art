@@ -201,3 +201,4 @@ export const FinanceView: React.FC<FinanceViewProps> = ({ pedidos }) => {
     </div>
   );
 };
+

@@ -1,11 +1,14 @@
 import React, { useMemo, useState } from 'react';
 import { PedidoConfirmado } from '../types';
-import { Calendar as CalendarIcon, ChevronLeft, ChevronRight, ExternalLink, CheckCircle2 } from 'lucide-react';
+import { Calendar as CalendarIcon, ChevronLeft, ChevronRight, ExternalLink, CheckCircle2, Palette, Smile, Trash2, X } from 'lucide-react';
+import { DeleteConfirmDialog, ColorPickerDialog, EmojiPickerDialog } from './ItemDialogs';
 
 interface CalendarOrdersViewProps {
   pedidos: PedidoConfirmado[];
   googleCalendarConnected?: boolean;
   onConectarGoogleAgenda?: () => Promise<void> | void;
+  onDeletarPedido?: (orderID: string) => void;
+  onQualificarPedido?: (orderID: string, qual: { cor?: string; emoji?: string }) => void;
 }
 
 const DIAS_SEMANA = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
@@ -14,12 +17,20 @@ export const CalendarOrdersView: React.FC<CalendarOrdersViewProps> = ({
   pedidos,
   googleCalendarConnected = false,
   onConectarGoogleAgenda,
+  onDeletarPedido,
+  onQualificarPedido,
 }) => {
   const [mesAtual, setMesAtual] = useState(() => {
     const hoje = new Date();
     return new Date(hoje.getFullYear(), hoje.getMonth(), 1);
   });
   const [sincronizados, setSincronizados] = useState<Record<string, boolean>>({});
+  const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
+  const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+  const [showColorDialog, setShowColorDialog] = useState(false);
+  const [showEmojiDialog, setShowEmojiDialog] = useState(false);
+
+  const selectedPedido = pedidos.find((p) => p.orderID === selectedOrderId) || null;
 
   const ano = mesAtual.getFullYear();
   const mes = mesAtual.getMonth();
@@ -131,11 +142,15 @@ export const CalendarOrdersView: React.FC<CalendarOrdersViewProps> = ({
                   <button
                     key={p.orderID}
                     type="button"
-                    onClick={() => abrirNoGoogleCalendar(p)}
-                    title="Replicar evento no Google Calendar"
+                    onClick={() => setSelectedOrderId(p.orderID)}
+                    title="Expandir compromisso"
+                    style={p.cor ? { borderLeft: `3px solid ${p.cor}` } : undefined}
                     className="w-full text-left px-1.5 py-1 rounded bg-indigo-50 hover:bg-indigo-100 text-[10px] font-semibold text-indigo-800 flex items-center justify-between gap-1 cursor-pointer"
                   >
-                    <span className="truncate">{p.nome}</span>
+                    <span className="truncate">
+                      {p.emoji ? `${p.emoji} ` : ''}
+                      {p.nome}
+                    </span>
                     {sincronizados[p.orderID] ? (
                       <CheckCircle2 className="w-3 h-3 text-emerald-600 shrink-0" />
                     ) : (
@@ -148,6 +163,103 @@ export const CalendarOrdersView: React.FC<CalendarOrdersViewProps> = ({
           );
         })}
       </div>
+
+      {selectedPedido && (
+        <div
+          className="rounded-xl border border-slate-200 bg-slate-50 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+          style={selectedPedido.cor ? { borderLeft: `4px solid ${selectedPedido.cor}` } : undefined}
+        >
+          <div className="space-y-0.5">
+            <div className="flex items-center gap-2">
+              {selectedPedido.emoji && <span className="text-base">{selectedPedido.emoji}</span>}
+              <span className="font-mono text-xs font-bold text-indigo-600">{selectedPedido.orderID}</span>
+              <span className="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700 text-[10px] font-bold">
+                {selectedPedido.etapaKanban || 'Orçamento'}
+              </span>
+            </div>
+            <p className="font-bold text-slate-900 text-sm">{selectedPedido.nome}</p>
+            <p className="text-xs text-slate-500">
+              {selectedPedido.email || 'Sem e-mail'} • R$ {selectedPedido.valorTotalGeral.toFixed(2)}
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => abrirNoGoogleCalendar(selectedPedido)}
+              className="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <ExternalLink className="w-3.5 h-3.5" />
+              Google Calendar
+            </button>
+            {onQualificarPedido && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setShowColorDialog(true)}
+                  className="px-2.5 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-xs font-bold text-slate-700 inline-flex items-center gap-1 cursor-pointer"
+                >
+                  <Palette className="w-3.5 h-3.5 text-indigo-600" />
+                  Cor
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowEmojiDialog(true)}
+                  className="px-2.5 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-xs font-bold text-slate-700 inline-flex items-center gap-1 cursor-pointer"
+                >
+                  <Smile className="w-3.5 h-3.5 text-amber-500" />
+                  Emoji
+                </button>
+              </>
+            )}
+            {onDeletarPedido && (
+              <button
+                type="button"
+                onClick={() => setShowDeleteDialog(true)}
+                className="px-2.5 py-1.5 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-xs font-bold text-rose-700 inline-flex items-center gap-1 cursor-pointer"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                Deletar
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setSelectedOrderId(null)}
+              className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 cursor-pointer"
+              aria-label="Fechar detalhes"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {selectedPedido && (
+        <>
+          <DeleteConfirmDialog
+            open={showDeleteDialog}
+            itemLabel={`${selectedPedido.orderID} — ${selectedPedido.nome}`}
+            onClose={() => setShowDeleteDialog(false)}
+            onConfirm={() => {
+              onDeletarPedido?.(selectedPedido.orderID);
+              setSelectedOrderId(null);
+            }}
+          />
+          <ColorPickerDialog
+            open={showColorDialog}
+            currentColor={selectedPedido.cor}
+            onClose={() => setShowColorDialog(false)}
+            onSelectColor={(cor) => onQualificarPedido?.(selectedPedido.orderID, { cor: cor ?? '' })}
+          />
+          <EmojiPickerDialog
+            open={showEmojiDialog}
+            currentEmoji={selectedPedido.emoji}
+            onClose={() => setShowEmojiDialog(false)}
+            onSelectEmoji={(emoji) => onQualificarPedido?.(selectedPedido.orderID, { emoji: emoji ?? '' })}
+          />
+        </>
+      )}
     </div>
   );
 };
+
