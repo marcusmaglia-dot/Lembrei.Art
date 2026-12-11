@@ -37,20 +37,22 @@ serve(async (req) => {
   }
 
   const authHeader = req.headers.get('Authorization') || '';
-  const supabase = createClient(supabaseUrl, supabaseAnonKey, {
-    global: { headers: { Authorization: authHeader } },
-  });
+  const jwt = authHeader.replace(/^Bearer\s+/i, '').trim();
+  const supabase = createClient(supabaseUrl, supabaseAnonKey);
 
   const {
     data: { user },
     error: authError,
-  } = await supabase.auth.getUser();
+  } = jwt ? await supabase.auth.getUser(jwt) : { data: { user: null }, error: new Error('Token ausente') };
 
   if (authError || !user) {
-    return new Response(JSON.stringify({ success: false, error: 'Não autorizado.' }), {
-      status: 401,
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-    });
+    return new Response(
+      JSON.stringify({ success: false, error: 'Não autorizado.', details: authError?.message }),
+      {
+        status: 401,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      }
+    );
   }
 
   const resendApiKey = Deno.env.get('RESEND_API_KEY') || Deno.env.get('appstudioia360com_api_key');
