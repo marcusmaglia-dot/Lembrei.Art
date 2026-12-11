@@ -107,7 +107,7 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
       <aside
         onMouseEnter={() => setExpanded(true)}
         onMouseLeave={() => setExpanded(false)}
-        className={`absolute left-0 top-0 bottom-0 flex flex-col bg-slate-900 text-slate-200 border-r border-slate-800 transition-all duration-200 ${
+        className={`absolute left-0 top-0 bottom-0 flex flex-col bg-slate-900/75 backdrop-blur-xl backdrop-saturate-150 text-slate-200 border-r border-white/10 shadow-[4px_0_24px_rgba(15,23,42,0.18)] transition-all duration-200 ${
           expanded ? 'w-60 shadow-2xl' : 'w-14'
         }`}
       >

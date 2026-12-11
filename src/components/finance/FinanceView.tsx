@@ -4,9 +4,10 @@ import { DollarSign, CheckCircle2, Clock, FileText, Search } from 'lucide-react'
 
 interface FinanceViewProps {
   pedidos: PedidoConfirmado[];
+  onSelectPedido?: (orderID: string) => void;
 }
 
-export const FinanceView: React.FC<FinanceViewProps> = ({ pedidos }) => {
+export const FinanceView: React.FC<FinanceViewProps> = ({ pedidos, onSelectPedido }) => {
   const [busca, setBusca] = useState('');
   const [filtroStatus, setFiltroStatus] = useState<'TODOS' | 'CARRINHO' | 'ORCAMENTO' | 'CONFIRMADO'>('TODOS');
   const [quitados, setQuitados] = useState<Record<string, boolean>>({});
@@ -145,7 +146,11 @@ export const FinanceView: React.FC<FinanceViewProps> = ({ pedidos }) => {
                   const isQuitado = Boolean(quitados[p.orderID] || p.etapaKanban === 'Pedido confirmado$$');
                   const temNf = Boolean(notasFiscais[p.orderID]);
                   return (
-                    <tr key={p.orderID} className="hover:bg-slate-50/70">
+                    <tr
+                      key={p.orderID}
+                      onClick={() => onSelectPedido?.(p.orderID)}
+                      className="hover:bg-slate-50/70 cursor-pointer"
+                    >
                       <td className="py-2.5 pr-3 font-mono font-bold text-indigo-600">{p.orderID}</td>
                       <td className="py-2.5 pr-3">
                         <div className="font-bold text-slate-800">{p.nome}</div>

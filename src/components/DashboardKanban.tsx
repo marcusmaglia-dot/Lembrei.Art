@@ -37,6 +37,7 @@ interface DashboardKanbanProps {
   onMoverPedidoEtapa: (orderID: string, novaEtapaId: string) => void;
   onDeletarPedido?: (orderID: string) => void;
   onQualificarPedido?: (orderID: string, qual: { cor?: string; emoji?: string }) => void;
+  onAtualizarDatasPedido?: (orderID: string, datas: { etapaDatas?: { etapa: string; data: string }[]; dataLivre?: string }) => void;
   onAdicionarEtapa?: (nomeEtapa: string) => void;
   onRemoverEtapa?: (etapaId: string) => void;
   onIrParaNotificacoes: () => void;
@@ -54,6 +55,7 @@ export const DashboardKanban: React.FC<DashboardKanbanProps> = ({
   onMoverPedidoEtapa,
   onDeletarPedido,
   onQualificarPedido,
+  onAtualizarDatasPedido,
   onAdicionarEtapa,
   onRemoverEtapa,
   onIrParaNotificacoes,
@@ -118,6 +120,8 @@ export const DashboardKanban: React.FC<DashboardKanbanProps> = ({
     setConfirmInput('');
   };
 
+  const kanbanScrollRef = React.useRef<HTMLDivElement>(null);
+
   return (
     <div className="animate-fadeIn">
 
@@ -177,7 +181,10 @@ export const DashboardKanban: React.FC<DashboardKanbanProps> = ({
         )}
       </div>
 
-      {viewMode === 'calendario' && (
+      {/* Área Principal + Painel Lateral Único */}
+      <div className="flex flex-col md:flex-row gap-4 items-start">
+        <div className="flex-1 min-w-0 w-full">
+          {viewMode === 'calendario' && (
         <CalendarOrdersView
           pedidos={
             buscaAtiva
@@ -192,13 +199,13 @@ export const DashboardKanban: React.FC<DashboardKanbanProps> = ({
           }
           googleCalendarConnected={googleCalendarConnected}
           onConectarGoogleAgenda={onConectarGoogleAgenda}
-          onDeletarPedido={onDeletarPedido}
-          onQualificarPedido={onQualificarPedido}
+          onSelectPedido={(id) => setSelectedPedidoId(id)}
         />
       )}
 
       {viewMode === 'financeiro' && (
         <FinanceView
+          onSelectPedido={(id) => setSelectedPedidoId(id)}
           pedidos={
             buscaAtiva
               ? pedidos.filter(
@@ -227,15 +234,15 @@ export const DashboardKanban: React.FC<DashboardKanbanProps> = ({
               : pedidos
           }
           onIrParaCalendario={() => setViewMode('calendario')}
+          onSelectPedido={(id) => setSelectedPedidoId(id)}
           onDeletarPedido={onDeletarPedido}
           onQualificarPedido={onQualificarPedido}
         />
       )}
 
       {viewMode === 'kanban' && (
-        <div className="flex flex-col md:flex-row gap-4 items-start">
-          {/* Kanban Board */}
-          <div className="flex-1 min-w-0 w-full overflow-x-auto">
+        <>
+          <div ref={kanbanScrollRef} className="w-full overflow-x-auto">
             <div className="flex gap-3 min-w-max">
               {etapas.map((etapa, etapaIdx) => {
                 const q = buscaAtiva;
@@ -277,7 +284,15 @@ export const DashboardKanban: React.FC<DashboardKanbanProps> = ({
                       }`}
                   >
                     {/* Stage Header */}
-                    <div className="flex items-center justify-between pb-3 border-b border-slate-200 mb-3">
+                    <div
+                      onWheel={(e) => {
+                        if (kanbanScrollRef.current && e.deltaY !== 0) {
+                          e.preventDefault();
+                          kanbanScrollRef.current.scrollLeft += e.deltaY;
+                        }
+                      }}
+                      className="flex items-center justify-between pb-3 border-b border-slate-200 mb-3"
+                    >
                       <div className="flex items-center gap-2">
                         <span className="font-bold text-slate-800 text-xs uppercase tracking-tight">
                           {etapa.nome}
@@ -525,23 +540,27 @@ export const DashboardKanban: React.FC<DashboardKanbanProps> = ({
         </div>
       )}
 
-      {selectedPedidoId && (() => {
-            const pedidoSelecionado = pedidos.find((p) => p.orderID === selectedPedidoId);
-            if (!pedidoSelecionado) return null;
-            return (
-              <KanbanCardDetailPanel
-                pedido={pedidoSelecionado}
-                etapas={etapas}
-                onClose={() => setSelectedPedidoId(null)}
-                onIrParaCalendario={() => setViewMode('calendario')}
-                onIrParaFinanceiro={() => setViewMode('financeiro')}
-                onDeletarPedido={onDeletarPedido}
-                onQualificarPedido={onQualificarPedido}
-              />
-            );
-          })()}
-        </div>
+        </>
       )}
+        </div>
+
+        {selectedPedidoId && (() => {
+          const pedidoSelecionado = pedidos.find((p) => p.orderID === selectedPedidoId);
+          if (!pedidoSelecionado) return null;
+          return (
+            <KanbanCardDetailPanel
+              pedido={pedidoSelecionado}
+              etapas={etapas}
+              onClose={() => setSelectedPedidoId(null)}
+              onIrParaCalendario={() => setViewMode('calendario')}
+              onIrParaFinanceiro={() => setViewMode('financeiro')}
+              onDeletarPedido={onDeletarPedido}
+              onQualificarPedido={onQualificarPedido}
+              onAtualizarDatasPedido={onAtualizarDatasPedido}
+            />
+          );
+        })()}
+      </div>
 
       {/* Aviso de Bloqueio para Não-Admins */}
       {bloqueioMsg && (

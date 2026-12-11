@@ -12,6 +12,7 @@ interface CustomProp {
 interface ListasViewProps {
   pedidos: PedidoConfirmado[];
   onIrParaCalendario: () => void;
+  onSelectPedido?: (orderID: string) => void;
   onDeletarPedido?: (orderID: string) => void;
   onQualificarPedido?: (orderID: string, qual: { cor?: string; emoji?: string }) => void;
 }
@@ -19,6 +20,7 @@ interface ListasViewProps {
 export const ListasView: React.FC<ListasViewProps> = ({
   pedidos,
   onIrParaCalendario,
+  onSelectPedido,
   onDeletarPedido,
   onQualificarPedido,
 }) => {
@@ -54,11 +56,8 @@ export const ListasView: React.FC<ListasViewProps> = ({
           <List className="w-5 h-5 text-indigo-600" />
           <div>
             <h3 className="font-bold text-slate-900 text-sm sm:text-base">
-              Listas (Database Estilo Notion)
+              Listas
             </h3>
-            <p className="text-xs text-slate-500">
-              Associe entidades (clientes/pedidos) aos seus múltiplos eventos no calendário com propriedades customizáveis.
-            </p>
           </div>
         </div>
 
@@ -121,13 +120,20 @@ export const ListasView: React.FC<ListasViewProps> = ({
                 return (
                   <React.Fragment key={p.orderID}>
                     <tr
-                      className="hover:bg-slate-50/70"
+                      onClick={() => onSelectPedido?.(p.orderID)}
+                      className="hover:bg-slate-50/70 cursor-pointer"
                       style={p.cor ? { borderLeft: `4px solid ${p.cor}` } : undefined}
                     >
                       <td className="py-2.5 pr-3">
                         <button
                           type="button"
-                          onClick={() => setExpandedOrderId(isExpanded ? null : p.orderID)}
+                          onClick={() => {
+                            if (onSelectPedido) {
+                              onSelectPedido(p.orderID);
+                            } else {
+                              setExpandedOrderId(isExpanded ? null : p.orderID);
+                            }
+                          }}
                           className="text-left flex items-center gap-1.5 cursor-pointer group"
                           title="Expandir item"
                         >

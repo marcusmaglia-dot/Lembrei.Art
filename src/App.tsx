@@ -605,7 +605,7 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-100 text-slate-900 flex flex-col font-sans pb-32">
+    <div className={`min-h-screen bg-slate-100 text-slate-900 flex flex-col font-sans ${userRole === 'CLIENTE' && !pedidoConcluido ? 'pb-32' : ''}`}>
       {/* Navbar */}
       <Navbar
         subdominio={subdominio}
@@ -954,6 +954,35 @@ export default function App() {
                         : p
                     )
                   );
+                  if (supabase) {
+                    const updates: Record<string, string | null> = {};
+                    if (qual.cor !== undefined) updates.cor = qual.cor || null;
+                    if (qual.emoji !== undefined) updates.emoji = qual.emoji || null;
+                    if (Object.keys(updates).length > 0) {
+                      void supabase.from('kanban_orders').update(updates).eq('order_id', orderID);
+                    }
+                  }
+                }}
+                onAtualizarDatasPedido={(orderID, datas) => {
+                  setPedidosRegistrados((prev) =>
+                    prev.map((p) =>
+                      p.orderID === orderID
+                        ? {
+                            ...p,
+                            ...(datas.etapaDatas !== undefined ? { etapaDatas: datas.etapaDatas } : {}),
+                            ...(datas.dataLivre !== undefined ? { dataLivre: datas.dataLivre } : {}),
+                          }
+                        : p
+                    )
+                  );
+                  if (supabase) {
+                    const updates: Record<string, unknown> = {};
+                    if (datas.etapaDatas !== undefined) updates.etapa_datas = datas.etapaDatas;
+                    if (datas.dataLivre !== undefined) updates.data_livre = datas.dataLivre || null;
+                    if (Object.keys(updates).length > 0) {
+                      void supabase.from('kanban_orders').update(updates).eq('order_id', orderID);
+                    }
+                  }
                 }}
                 onAdicionarEtapa={handleAdicionarEtapaKanban}
                 onRemoverEtapa={handleRemoverEtapaKanban}
@@ -1069,19 +1098,6 @@ export default function App() {
         )}
       </main>
       </div>
-
-      {/* Institutional Legal Footer */}
-      <footer className="max-w-5xl md:max-w-none w-full mx-auto px-4 md:px-4 pt-8 pb-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500 border-t border-slate-200/80 mt-8">
-        <span>© 2026 Lembrei.Art — Todos os direitos reservados.</span>
-        <nav aria-label="Links legais" className="flex items-center gap-4">
-          <a href="/policy" className="hover:text-indigo-600 underline underline-offset-2 transition-colors">
-            Política de Privacidade
-          </a>
-          <a href="/terms" className="hover:text-indigo-600 underline underline-offset-2 transition-colors">
-            Termos de Serviço
-          </a>
-        </nav>
-      </footer>
 
       {/* Floating Bottom Bar for Checkout */}
       {userRole === 'CLIENTE' && !pedidoConcluido && (

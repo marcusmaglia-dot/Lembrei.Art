@@ -26,6 +26,7 @@ interface KanbanCardDetailPanelProps {
   onIrParaFinanceiro: () => void;
   onDeletarPedido?: (orderID: string) => void;
   onQualificarPedido?: (orderID: string, qual: { cor?: string; emoji?: string }) => void;
+  onAtualizarDatasPedido?: (orderID: string, datas: { etapaDatas?: { etapa: string; data: string }[]; dataLivre?: string }) => void;
 }
 
 export const KanbanCardDetailPanel: React.FC<KanbanCardDetailPanelProps> = ({
@@ -36,6 +37,7 @@ export const KanbanCardDetailPanel: React.FC<KanbanCardDetailPanelProps> = ({
   onIrParaFinanceiro,
   onDeletarPedido,
   onQualificarPedido,
+  onAtualizarDatasPedido,
 }) => {
   const dataInicial = new Date(pedido.updatedAt || pedido.timestamp).toISOString().slice(0, 10);
   const [dataEntrega, setDataEntrega] = useState(dataInicial);
@@ -54,12 +56,12 @@ export const KanbanCardDetailPanel: React.FC<KanbanCardDetailPanelProps> = ({
   const historico = pedido.historicoEvolucao?.length
     ? pedido.historicoEvolucao
     : [
-        {
-          etapa: pedido.etapaKanban || 'Carrinho',
-          timestamp: pedido.timestamp,
-          actor: 'system',
-        },
-      ];
+      {
+        etapa: pedido.etapaKanban || 'Carrinho',
+        timestamp: pedido.timestamp,
+        actor: 'system',
+      },
+    ];
 
   const replicarGoogleCalendar = () => {
     const ymd = dataEntrega.replace(/-/g, '');
@@ -75,7 +77,7 @@ export const KanbanCardDetailPanel: React.FC<KanbanCardDetailPanelProps> = ({
   };
 
   return (
-    <aside className="fixed inset-0 z-40 md:static md:inset-auto md:z-auto w-full md:w-[420px] lg:w-[460px] shrink-0 bg-white md:rounded-2xl border border-slate-200 shadow-lg md:shadow-xs flex flex-col max-h-screen md:max-h-[680px] overflow-hidden">
+    <aside className="fixed inset-0 z-40 md:sticky md:top-0 md:inset-auto md:z-auto w-full md:w-[420px] lg:w-[460px] shrink-0 bg-white md:rounded-2xl border border-slate-200 shadow-lg md:shadow-xs flex flex-col h-screen md:h-screen overflow-hidden">
       {/* Header */}
       <div
         className="p-4 border-b border-slate-200 flex items-start justify-between gap-3 bg-slate-50/70"
@@ -180,7 +182,11 @@ export const KanbanCardDetailPanel: React.FC<KanbanCardDetailPanelProps> = ({
                   <span className="font-mono text-[11px] text-slate-600">{item.data}</span>
                   <button
                     type="button"
-                    onClick={() => setEtapaDatas((prev) => prev.filter((_, i) => i !== idx))}
+                    onClick={() => {
+                      const next = etapaDatas.filter((_, i) => i !== idx);
+                      setEtapaDatas(next);
+                      onAtualizarDatasPedido?.(pedido.orderID, { etapaDatas: next });
+                    }}
                     className="text-slate-400 hover:text-rose-600 cursor-pointer"
                     aria-label="Remover data"
                   >
@@ -201,8 +207,8 @@ export const KanbanCardDetailPanel: React.FC<KanbanCardDetailPanelProps> = ({
             >
               {etapas.length > 0 ? (
                 etapas.map((et) => (
-                  <option key={et.id} value={et.titulo}>
-                    {et.titulo}
+                  <option key={et.id} value={et.nome}>
+                    {et.nome}
                   </option>
                 ))
               ) : (
@@ -224,7 +230,9 @@ export const KanbanCardDetailPanel: React.FC<KanbanCardDetailPanelProps> = ({
               type="button"
               onClick={() => {
                 if (!novaEtapaData.trim() || !novaDataValor) return;
-                setEtapaDatas((prev) => [...prev, { etapa: novaEtapaData.trim(), data: novaDataValor }]);
+                const next = [...etapaDatas, { etapa: novaEtapaData.trim(), data: novaDataValor }];
+                setEtapaDatas(next);
+                onAtualizarDatasPedido?.(pedido.orderID, { etapaDatas: next });
               }}
               className="p-1.5 rounded-lg bg-slate-900 text-white hover:bg-slate-800 cursor-pointer"
               title="Adicionar data à etapa"
@@ -239,19 +247,13 @@ export const KanbanCardDetailPanel: React.FC<KanbanCardDetailPanelProps> = ({
             <input
               type="date"
               value={dataLivre}
-              onChange={(e) => setDataLivre(e.target.value)}
+              onChange={(e) => {
+                setDataLivre(e.target.value);
+                onAtualizarDatasPedido?.(pedido.orderID, { dataLivre: e.target.value });
+              }}
               className="px-2 py-1 rounded-lg border border-slate-300 text-[11px] font-semibold text-slate-800"
             />
           </div>
-
-          <button
-            type="button"
-            onClick={replicarGoogleCalendar}
-            className="w-full px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-[11px] inline-flex items-center justify-center gap-1 cursor-pointer"
-          >
-            <ExternalLink className="w-3 h-3" />
-            Replicar no Google Calendar
-          </button>
         </div>
 
         {/* Resumo Financeiro */}
