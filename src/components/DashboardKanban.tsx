@@ -40,6 +40,8 @@ interface DashboardKanbanProps {
   onIrParaNotificacoes: () => void;
   googleCalendarConnected?: boolean;
   onConectarGoogleAgenda?: () => Promise<void> | void;
+  viewMode?: 'kanban' | 'calendario' | 'financeiro' | 'listas';
+  onChangeViewMode?: (mode: 'kanban' | 'calendario' | 'financeiro' | 'listas') => void;
 }
 
 export const DashboardKanban: React.FC<DashboardKanbanProps> = ({
@@ -52,8 +54,15 @@ export const DashboardKanban: React.FC<DashboardKanbanProps> = ({
   onIrParaNotificacoes,
   googleCalendarConnected = false,
   onConectarGoogleAgenda,
+  viewMode: viewModeProp,
+  onChangeViewMode,
 }) => {
-  const [viewMode, setViewMode] = useState<'kanban' | 'calendario' | 'financeiro' | 'listas'>('kanban');
+  const [internalViewMode, setInternalViewMode] = useState<'kanban' | 'calendario' | 'financeiro' | 'listas'>('kanban');
+  const viewMode = viewModeProp ?? internalViewMode;
+  const setViewMode = (mode: 'kanban' | 'calendario' | 'financeiro' | 'listas') => {
+    setInternalViewMode(mode);
+    onChangeViewMode?.(mode);
+  };
   const [buscaKanban, setBuscaKanban] = useState('');
   const [selectedPedidoId, setSelectedPedidoId] = useState<string | null>(null);
   const [selectedColumnId, setSelectedColumnId] = useState<string | null>(null);
@@ -105,9 +114,9 @@ export const DashboardKanban: React.FC<DashboardKanbanProps> = ({
   return (
     <div className="space-y-4 animate-fadeIn pb-12">
 
-      {/* Barra de Alternância de Views (Kanban | Calendário | Financeiro) */}
+      {/* Barra de Alternância de Views (Mobile; no Desktop fica na Sidebar) */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex bg-slate-200/80 p-1 rounded-xl gap-1">
+        <div className="md:hidden inline-flex bg-slate-200/80 p-1 rounded-xl gap-1">
           <button
             type="button"
             onClick={() => setViewMode('kanban')}

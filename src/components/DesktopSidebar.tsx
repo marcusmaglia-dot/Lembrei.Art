@@ -10,6 +10,9 @@ import {
   User as UserIcon,
   LogOut,
   LogIn,
+  Calendar,
+  DollarSign,
+  List,
 } from 'lucide-react';
 import { UserRole } from '../types';
 
@@ -19,7 +22,9 @@ interface DesktopSidebarProps {
   userName?: string;
   userEmail?: string;
   abaAtiva: string;
+  viewMode?: 'kanban' | 'calendario' | 'financeiro' | 'listas';
   onSelectAba: (aba: string) => void;
+  onSelectViewMode?: (mode: 'kanban' | 'calendario' | 'financeiro' | 'listas') => void;
   onOpenUpsell?: () => void;
   onOpenInstaller?: () => void;
   onOpenLogin: () => void;
@@ -32,7 +37,9 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
   userName,
   userEmail,
   abaAtiva,
+  viewMode = 'kanban',
   onSelectAba,
+  onSelectViewMode,
   onOpenUpsell,
   onOpenInstaller,
   onOpenLogin,
@@ -44,10 +51,49 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
 
   const navItems = isStaff
     ? [
-        { id: 'dashboard', label: 'Dashboard / Kanban', icon: LayoutDashboard, action: () => onSelectAba('dashboard') },
-        { id: 'cupons', label: 'Cupons', icon: Ticket, action: () => onSelectAba('cupons') },
-        { id: 'mensagens', label: 'Mensagens', icon: MessageSquare, action: () => onSelectAba('mensagens') },
-        { id: 'regras', label: 'Regras', icon: SlidersHorizontal, action: () => onSelectAba('regras') },
+        {
+          id: 'view-kanban',
+          label: 'Kanban',
+          icon: LayoutDashboard,
+          active: abaAtiva === 'dashboard' && viewMode === 'kanban',
+          action: () => {
+            onSelectAba('dashboard');
+            onSelectViewMode?.('kanban');
+          },
+        },
+        {
+          id: 'view-calendario',
+          label: 'Calendário',
+          icon: Calendar,
+          active: abaAtiva === 'dashboard' && viewMode === 'calendario',
+          action: () => {
+            onSelectAba('dashboard');
+            onSelectViewMode?.('calendario');
+          },
+        },
+        {
+          id: 'view-financeiro',
+          label: 'Financeiro',
+          icon: DollarSign,
+          active: abaAtiva === 'dashboard' && viewMode === 'financeiro',
+          action: () => {
+            onSelectAba('dashboard');
+            onSelectViewMode?.('financeiro');
+          },
+        },
+        {
+          id: 'view-listas',
+          label: 'Listas',
+          icon: List,
+          active: abaAtiva === 'dashboard' && viewMode === 'listas',
+          action: () => {
+            onSelectAba('dashboard');
+            onSelectViewMode?.('listas');
+          },
+        },
+        { id: 'cupons', label: 'Cupons', icon: Ticket, active: abaAtiva === 'cupons', action: () => onSelectAba('cupons') },
+        { id: 'mensagens', label: 'Mensagens', icon: MessageSquare, active: abaAtiva === 'mensagens', action: () => onSelectAba('mensagens') },
+        { id: 'regras', label: 'Regras', icon: SlidersHorizontal, active: abaAtiva === 'regras', action: () => onSelectAba('regras') },
       ]
     : [];
 
@@ -64,7 +110,7 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
       <div className="flex-1 overflow-y-auto py-4 px-2 space-y-1">
         {navItems.map((item) => {
           const Icon = item.icon;
-          const active = abaAtiva === item.id;
+          const active = item.active;
           return (
             <button
               key={item.id}

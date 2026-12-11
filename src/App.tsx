@@ -70,6 +70,7 @@ export default function App() {
 
   const [modalLoginAberto, setModalLoginAberto] = useState<boolean>(false);
   const { abaAdminAtiva, setAbaAdminAtiva } = useNavigation('dashboard');
+  const [dashboardViewMode, setDashboardViewMode] = useState<'kanban' | 'calendario' | 'financeiro' | 'listas'>('kanban');
 
   // 2. Initial State & Configuration
   const [subdominio, setSubdominio] = useState<string>('www.lembrei.art');
@@ -637,7 +638,9 @@ export default function App() {
           userName={userName}
           userEmail={userEmail}
           abaAtiva={abaAdminAtiva}
+          viewMode={dashboardViewMode}
           onSelectAba={(aba) => setAbaAdminAtiva(aba)}
+          onSelectViewMode={(mode) => setDashboardViewMode(mode)}
           onOpenInstaller={() => setModalInstaladorAberto(true)}
           onOpenLogin={() => setModalLoginAberto(true)}
           onSignOut={async () => {
@@ -935,6 +938,8 @@ export default function App() {
                 onIrParaNotificacoes={() => setAbaAdminAtiva('notificacoes')}
                 googleCalendarConnected={googleCalendarConnected}
                 onConectarGoogleAgenda={connectGoogleCalendar}
+                viewMode={dashboardViewMode}
+                onChangeViewMode={(mode) => setDashboardViewMode(mode)}
               />
             )}
 
