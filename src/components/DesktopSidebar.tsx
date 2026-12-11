@@ -55,7 +55,7 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
     <aside
       onMouseEnter={() => setExpanded(true)}
       onMouseLeave={() => setExpanded(false)}
-      className={`hidden md:flex flex-col shrink-0 bg-slate-900 text-slate-200 border-l border-slate-800 transition-all duration-200 h-screen sticky top-0 z-30 ${
+      className={`hidden md:flex flex-col shrink-0 bg-slate-900 text-slate-200 border-r border-slate-800 transition-all duration-200 h-screen sticky top-0 z-30 ${
         expanded ? 'w-60' : 'w-14'
       }`}
     >
@@ -166,3 +166,4 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
     </aside>
   );
 };
+

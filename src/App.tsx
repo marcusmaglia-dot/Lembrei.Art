@@ -629,8 +629,22 @@ export default function App() {
         }}
       />
 
-      {/* Desktop Layout: Conteúdo Principal + Barra Lateral Direita Colapsável (ui-desktop) */}
+      {/* Desktop Layout: Barra Lateral Esquerda Colapsável + Conteúdo Principal */}
       <div className="flex-1 flex min-w-0">
+        <DesktopSidebar
+          isAuthenticated={isAuthenticated}
+          userRole={userRole}
+          userName={userName}
+          userEmail={userEmail}
+          abaAtiva={abaAdminAtiva}
+          onSelectAba={(aba) => setAbaAdminAtiva(aba)}
+          onOpenInstaller={() => setModalInstaladorAberto(true)}
+          onOpenLogin={() => setModalLoginAberto(true)}
+          onSignOut={async () => {
+            await signOut();
+            setAbaAdminAtiva('dashboard');
+          }}
+        />
         {/* Main Content Area */}
         <main className="flex-1 min-w-0 max-w-5xl md:max-w-none w-full mx-auto px-4 md:px-4 pt-5 sm:pt-6">
         {/* OAuth / Auth Error Banner */}
@@ -1025,20 +1039,6 @@ export default function App() {
           </div>
         )}
       </main>
-        <DesktopSidebar
-          isAuthenticated={isAuthenticated}
-          userRole={userRole}
-          userName={userName}
-          userEmail={userEmail}
-          abaAtiva={abaAdminAtiva}
-          onSelectAba={(aba) => setAbaAdminAtiva(aba)}
-          onOpenInstaller={() => setModalInstaladorAberto(true)}
-          onOpenLogin={() => setModalLoginAberto(true)}
-          onSignOut={async () => {
-            await signOut();
-            setAbaAdminAtiva('dashboard');
-          }}
-        />
       </div>
 
       {/* Institutional Legal Footer */}
