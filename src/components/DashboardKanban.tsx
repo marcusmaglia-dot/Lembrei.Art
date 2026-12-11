@@ -115,7 +115,7 @@ export const DashboardKanban: React.FC<DashboardKanbanProps> = ({
   };
 
   return (
-    <div className="space-y-4 animate-fadeIn pb-12">
+    <div className="animate-fadeIn">
 
       {/* Barra de Alternância de Views (Mobile; no Desktop fica na Sidebar) */}
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -227,8 +227,8 @@ export const DashboardKanban: React.FC<DashboardKanbanProps> = ({
       {viewMode === 'kanban' && (
         <div className="flex flex-col md:flex-row gap-4 items-start">
           {/* Kanban Board */}
-          <div className="flex-1 min-w-0 w-full overflow-x-auto pb-6">
-            <div className="flex gap-4 min-w-max">
+          <div className="flex-1 min-w-0 w-full overflow-x-auto">
+            <div className="flex gap-3 min-w-max">
               {etapas.map((etapa, etapaIdx) => {
                 const q = buscaAtiva;
                 const pedidosNaEtapa = pedidos.filter((p) => {
@@ -263,9 +263,9 @@ export const DashboardKanban: React.FC<DashboardKanbanProps> = ({
                         setDraggedCard(null);
                       }
                     }}
-                    className={`w-72 rounded-2xl p-4 border flex flex-col h-[600px] shrink-0 transition-colors ${isDragOver
-                        ? 'bg-indigo-50/70 border-indigo-400 ring-2 ring-indigo-300'
-                        : 'bg-slate-100/80 border-slate-200'
+                    className={`w-72 px-2 py-2 flex flex-col h-[calc(100vh-1rem)] shrink-0 transition-colors ${isDragOver
+                        ? 'bg-indigo-50/60 ring-2 ring-indigo-300 rounded-xl'
+                        : 'bg-transparent'
                       }`}
                   >
                     {/* Stage Header */}

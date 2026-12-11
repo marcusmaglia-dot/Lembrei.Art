@@ -652,7 +652,7 @@ export default function App() {
           }}
         />
         {/* Main Content Area */}
-        <main className="flex-1 min-w-0 max-w-5xl md:max-w-none w-full mx-auto px-4 md:px-4 pt-5 sm:pt-6">
+        <main className="flex-1 min-w-0 w-full p-0">
         {/* OAuth / Auth Error Banner */}
         {authError && (
           <div
