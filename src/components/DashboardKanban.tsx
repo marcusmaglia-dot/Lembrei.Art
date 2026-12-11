@@ -531,6 +531,7 @@ export const DashboardKanban: React.FC<DashboardKanbanProps> = ({
             return (
               <KanbanCardDetailPanel
                 pedido={pedidoSelecionado}
+                etapas={etapas}
                 onClose={() => setSelectedPedidoId(null)}
                 onIrParaCalendario={() => setViewMode('calendario')}
                 onIrParaFinanceiro={() => setViewMode('financeiro')}

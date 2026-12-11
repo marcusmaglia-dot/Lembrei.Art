@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { PedidoConfirmado } from '../types';
+import { PedidoConfirmado, KanbanStage } from '../types';
 import {
   X,
   Calendar,
@@ -20,6 +20,7 @@ import { DeleteConfirmDialog, ColorPickerDialog, EmojiPickerDialog } from './Ite
 
 interface KanbanCardDetailPanelProps {
   pedido: PedidoConfirmado;
+  etapas?: KanbanStage[];
   onClose: () => void;
   onIrParaCalendario: () => void;
   onIrParaFinanceiro: () => void;
@@ -29,6 +30,7 @@ interface KanbanCardDetailPanelProps {
 
 export const KanbanCardDetailPanel: React.FC<KanbanCardDetailPanelProps> = ({
   pedido,
+  etapas = [],
   onClose,
   onIrParaCalendario,
   onIrParaFinanceiro,
@@ -191,13 +193,24 @@ export const KanbanCardDetailPanel: React.FC<KanbanCardDetailPanelProps> = ({
 
           {/* Adicionar nova data associada a etapa */}
           <div className="flex items-center gap-1.5">
-            <input
-              type="text"
+            <select
               value={novaEtapaData}
               onChange={(e) => setNovaEtapaData(e.target.value)}
-              placeholder="Etapa do Kanban"
-              className="flex-1 min-w-0 px-2 py-1.5 rounded-lg border border-slate-300 text-[11px] font-semibold"
-            />
+              className="flex-1 min-w-0 px-2 py-1.5 rounded-lg border border-slate-300 bg-white text-[11px] font-semibold text-slate-800"
+              aria-label="Etapa do Kanban"
+            >
+              {etapas.length > 0 ? (
+                etapas.map((et) => (
+                  <option key={et.id} value={et.titulo}>
+                    {et.titulo}
+                  </option>
+                ))
+              ) : (
+                <option value={pedido.etapaKanban || 'Orçamento'}>
+                  {pedido.etapaKanban || 'Orçamento'}
+                </option>
+              )}
+            </select>
             <input
               type="date"
               value={novaDataValor}

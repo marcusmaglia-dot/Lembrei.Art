@@ -345,3 +345,4 @@ export const EmojiPickerDialog: React.FC<EmojiPickerDialogProps> = ({
     </dialog>
   );
 };
+
