@@ -42,6 +42,7 @@ interface DashboardKanbanProps {
   onConectarGoogleAgenda?: () => Promise<void> | void;
   viewMode?: 'kanban' | 'calendario' | 'financeiro' | 'listas';
   onChangeViewMode?: (mode: 'kanban' | 'calendario' | 'financeiro' | 'listas') => void;
+  buscaGlobal?: string;
 }
 
 export const DashboardKanban: React.FC<DashboardKanbanProps> = ({
@@ -56,6 +57,7 @@ export const DashboardKanban: React.FC<DashboardKanbanProps> = ({
   onConectarGoogleAgenda,
   viewMode: viewModeProp,
   onChangeViewMode,
+  buscaGlobal = '',
 }) => {
   const [internalViewMode, setInternalViewMode] = useState<'kanban' | 'calendario' | 'financeiro' | 'listas'>('kanban');
   const viewMode = viewModeProp ?? internalViewMode;
@@ -63,7 +65,8 @@ export const DashboardKanban: React.FC<DashboardKanbanProps> = ({
     setInternalViewMode(mode);
     onChangeViewMode?.(mode);
   };
-  const [buscaKanban, setBuscaKanban] = useState('');
+  const [buscaMobile, setBuscaMobile] = useState('');
+  const buscaAtiva = (buscaGlobal || buscaMobile).trim().toLowerCase();
   const [selectedPedidoId, setSelectedPedidoId] = useState<string | null>(null);
   const [selectedColumnId, setSelectedColumnId] = useState<string | null>(null);
   const [confirmDeleteCol, setConfirmDeleteCol] = useState<KanbanStage | null>(null);
@@ -157,12 +160,12 @@ export const DashboardKanban: React.FC<DashboardKanbanProps> = ({
         </div>
 
         {viewMode === 'kanban' && (
-          <div className="relative w-full sm:w-72">
+          <div className="md:hidden relative w-full sm:w-72">
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
-              value={buscaKanban}
-              onChange={(e) => setBuscaKanban(e.target.value)}
+              value={buscaMobile}
+              onChange={(e) => setBuscaMobile(e.target.value)}
               placeholder="Buscar cliente, e-mail, pedido ou etapa..."
               className="w-full pl-9 pr-3 py-1.5 rounded-xl border border-slate-300 bg-white text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"
             />
@@ -172,16 +175,53 @@ export const DashboardKanban: React.FC<DashboardKanbanProps> = ({
 
       {viewMode === 'calendario' && (
         <CalendarOrdersView
-          pedidos={pedidos}
+          pedidos={
+            buscaAtiva
+              ? pedidos.filter(
+                  (p) =>
+                    p.orderID.toLowerCase().includes(buscaAtiva) ||
+                    p.nome.toLowerCase().includes(buscaAtiva) ||
+                    p.email.toLowerCase().includes(buscaAtiva) ||
+                    (p.etapaKanban || '').toLowerCase().includes(buscaAtiva)
+                )
+              : pedidos
+          }
           googleCalendarConnected={googleCalendarConnected}
           onConectarGoogleAgenda={onConectarGoogleAgenda}
         />
       )}
 
-      {viewMode === 'financeiro' && <FinanceView pedidos={pedidos} />}
+      {viewMode === 'financeiro' && (
+        <FinanceView
+          pedidos={
+            buscaAtiva
+              ? pedidos.filter(
+                  (p) =>
+                    p.orderID.toLowerCase().includes(buscaAtiva) ||
+                    p.nome.toLowerCase().includes(buscaAtiva) ||
+                    p.email.toLowerCase().includes(buscaAtiva) ||
+                    (p.etapaKanban || '').toLowerCase().includes(buscaAtiva)
+                )
+              : pedidos
+          }
+        />
+      )}
 
       {viewMode === 'listas' && (
-        <ListasView pedidos={pedidos} onIrParaCalendario={() => setViewMode('calendario')} />
+        <ListasView
+          pedidos={
+            buscaAtiva
+              ? pedidos.filter(
+                  (p) =>
+                    p.orderID.toLowerCase().includes(buscaAtiva) ||
+                    p.nome.toLowerCase().includes(buscaAtiva) ||
+                    p.email.toLowerCase().includes(buscaAtiva) ||
+                    (p.etapaKanban || '').toLowerCase().includes(buscaAtiva)
+                )
+              : pedidos
+          }
+          onIrParaCalendario={() => setViewMode('calendario')}
+        />
       )}
 
       {viewMode === 'kanban' && (
@@ -190,7 +230,7 @@ export const DashboardKanban: React.FC<DashboardKanbanProps> = ({
           <div className="flex-1 min-w-0 w-full overflow-x-auto pb-6">
             <div className="flex gap-4 min-w-max">
               {etapas.map((etapa, etapaIdx) => {
-                const q = buscaKanban.trim().toLowerCase();
+                const q = buscaAtiva;
                 const pedidosNaEtapa = pedidos.filter((p) => {
                   if ((p.etapaKanban || 'Orçamento') !== etapa.nome) return false;
                   if (!q) return true;

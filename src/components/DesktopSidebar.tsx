@@ -13,6 +13,7 @@ import {
   Calendar,
   DollarSign,
   List,
+  Search,
 } from 'lucide-react';
 import { UserRole } from '../types';
 
@@ -23,6 +24,8 @@ interface DesktopSidebarProps {
   userEmail?: string;
   abaAtiva: string;
   viewMode?: 'kanban' | 'calendario' | 'financeiro' | 'listas';
+  buscaGlobal?: string;
+  onChangeBuscaGlobal?: (valor: string) => void;
   onSelectAba: (aba: string) => void;
   onSelectViewMode?: (mode: 'kanban' | 'calendario' | 'financeiro' | 'listas') => void;
   onOpenUpsell?: () => void;
@@ -38,6 +41,8 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
   userEmail,
   abaAtiva,
   viewMode = 'kanban',
+  buscaGlobal = '',
+  onChangeBuscaGlobal,
   onSelectAba,
   onSelectViewMode,
   onOpenUpsell,
@@ -108,6 +113,31 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
       >
       {/* Lista Principal com Rolagem Independente */}
       <div className="flex-1 overflow-y-auto py-4 px-2 space-y-1">
+        {/* Busca Contextual na Navbar */}
+        {isStaff && onChangeBuscaGlobal && (
+          <div className="mb-2 px-1">
+            {expanded ? (
+              <div className="relative">
+                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={buscaGlobal}
+                  onChange={(e) => onChangeBuscaGlobal(e.target.value)}
+                  placeholder={`Buscar em ${viewMode}...`}
+                  className="w-full pl-8 pr-2 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-[11px] text-white placeholder-slate-400 focus:outline-none focus:border-indigo-500"
+                />
+              </div>
+            ) : (
+              <div
+                title="Buscar na tela atual"
+                className="w-full flex items-center justify-center py-2 rounded-xl text-slate-400 hover:bg-slate-800 hover:text-white"
+              >
+                <Search className="w-4 h-4" />
+              </div>
+            )}
+          </div>
+        )}
+
         {navItems.map((item) => {
           const Icon = item.icon;
           const active = item.active;
