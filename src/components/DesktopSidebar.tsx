@@ -52,13 +52,14 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
     : [];
 
   return (
-    <aside
-      onMouseEnter={() => setExpanded(true)}
-      onMouseLeave={() => setExpanded(false)}
-      className={`hidden md:flex flex-col shrink-0 bg-slate-900 text-slate-200 border-r border-slate-800 transition-all duration-200 h-screen sticky top-0 z-30 ${
-        expanded ? 'w-60' : 'w-14'
-      }`}
-    >
+    <div className="hidden md:block w-14 shrink-0 h-screen sticky top-0 z-40">
+      <aside
+        onMouseEnter={() => setExpanded(true)}
+        onMouseLeave={() => setExpanded(false)}
+        className={`absolute left-0 top-0 bottom-0 flex flex-col bg-slate-900 text-slate-200 border-r border-slate-800 transition-all duration-200 ${
+          expanded ? 'w-60 shadow-2xl' : 'w-14'
+        }`}
+      >
       {/* Lista Principal com Rolagem Independente */}
       <div className="flex-1 overflow-y-auto py-4 px-2 space-y-1">
         {navItems.map((item) => {
@@ -163,7 +164,8 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
           </button>
         )}
       </div>
-    </aside>
+      </aside>
+    </div>
   );
 };
 
