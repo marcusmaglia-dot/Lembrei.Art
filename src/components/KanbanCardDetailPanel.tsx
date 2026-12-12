@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { PedidoConfirmado, KanbanStage } from '../types';
 import {
   X,
@@ -43,6 +43,17 @@ export const KanbanCardDetailPanel: React.FC<KanbanCardDetailPanelProps> = ({
   const [dataEntrega, setDataEntrega] = useState(dataInicial);
   const [dataLivre, setDataLivre] = useState(pedido.dataLivre || '');
   const [pixChaveUnica, setPixChaveUnica] = useState(pedido.pixChaveUnica || '');
+  const pixDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    setPixChaveUnica(pedido.pixChaveUnica || '');
+  }, [pedido.orderID, pedido.pixChaveUnica]);
+
+  useEffect(() => {
+    return () => {
+      if (pixDebounceRef.current) clearTimeout(pixDebounceRef.current);
+    };
+  }, []);
   const [etapaDatas, setEtapaDatas] = useState<{ etapa: string; data: string }[]>(
     pedido.etapaDatas || [{ etapa: pedido.etapaKanban || 'Orçamento', data: dataInicial }]
   );
@@ -288,7 +299,19 @@ export const KanbanCardDetailPanel: React.FC<KanbanCardDetailPanelProps> = ({
               onChange={(e) => {
                 const val = e.target.value;
                 setPixChaveUnica(val);
-                onAtualizarDatasPedido?.(pedido.orderID, { pixChaveUnica: val });
+                if (pixDebounceRef.current) clearTimeout(pixDebounceRef.current);
+                pixDebounceRef.current = setTimeout(() => {
+                  onAtualizarDatasPedido?.(pedido.orderID, { pixChaveUnica: val });
+                }, 400);
+              }}
+              onBlur={() => {
+                if (pixDebounceRef.current) {
+                  clearTimeout(pixDebounceRef.current);
+                  pixDebounceRef.current = null;
+                }
+                if (pixChaveUnica !== (pedido.pixChaveUnica || '')) {
+                  onAtualizarDatasPedido?.(pedido.orderID, { pixChaveUnica });
+                }
               }}
               placeholder="Cole aqui a chave PIX única do pedido..."
               className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-mono text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"

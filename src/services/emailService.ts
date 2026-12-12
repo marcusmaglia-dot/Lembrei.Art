@@ -13,6 +13,8 @@ export interface SendEmailResult {
   success: boolean;
   id?: string;
   error?: string;
+  stage?: string;
+  status?: number;
 }
 
 /**
@@ -38,9 +40,25 @@ export async function sendEmail(input: SendEmailInput): Promise<SendEmailResult>
   });
 
   if (error) {
+    let detailedError = error.message || 'Erro ao invocar função de envio de e-mail.';
+    let stage: string | undefined;
+    let status: number | undefined;
+    try {
+      const ctx = (error as unknown as { context?: Response }).context;
+      if (ctx && typeof ctx.json === 'function') {
+        status = ctx.status;
+        const body = await ctx.json();
+        if (body?.error) detailedError = body.error;
+        if (body?.stage) stage = body.stage;
+      }
+    } catch {
+      // mantém detailedError padrão se o corpo não for JSON
+    }
     return {
       success: false,
-      error: error.message || 'Erro ao invocar função de envio de e-mail.',
+      error: detailedError,
+      stage,
+      status,
     };
   }
 

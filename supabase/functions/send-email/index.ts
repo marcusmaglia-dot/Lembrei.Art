@@ -4,6 +4,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.39.0';
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
 
 interface SendEmailPayload {
@@ -105,10 +106,17 @@ serve(async (req) => {
 
     const resendData = await resendResp.json();
     if (!resendResp.ok) {
+      const resendMsg = resendData?.message || 'Falha ao enviar e-mail via Resend.';
+      const hint =
+        resendResp.status === 403
+          ? ' Verifique se RESEND_SENDER_EMAIL usa um domínio verificado no Resend (ou se a conta está em modo sandbox).'
+          : '';
       return new Response(
         JSON.stringify({
           success: false,
-          error: resendData?.message || 'Falha ao enviar e-mail via Resend.',
+          stage: 'resend',
+          resendStatus: resendResp.status,
+          error: `${resendMsg}${hint}`,
           details: resendData,
         }),
         { status: resendResp.status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }

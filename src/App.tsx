@@ -601,57 +601,20 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const pixEmailInFlightRef = React.useRef<Set<string>>(new Set());
+
   // Kanban Stage Handlers
   const handleMoverPedidoEtapa = (orderID: string, novaEtapaNome: string) => {
     const agora = new Date().toISOString();
     const ator = userEmail || userRole || 'system';
-    if (supabase) {
-      void supabase
-        .from('kanban_orders')
-        .update({ etapa_kanban: novaEtapaNome, updated_at: agora })
-        .eq('order_id', orderID)
-        .then(({ error }) => {
-          if (error) {
-            console.error('[Kanban] Erro ao salvar etapa_kanban no Supabase:', error);
-          }
-        });
-    }
+    const pedidoAtual = pedidosRegistrados.find((p) => p.orderID === orderID);
+    const etapaAnterior = pedidoAtual?.etapaKanban || 'Orçamento';
+
+    console.log(`[KANBAN] Iniciando movimentação: ${orderID} (${etapaAnterior} -> ${novaEtapaNome})`);
+
     setPedidosRegistrados((prev) =>
       prev.map((p) => {
         if (p.orderID !== orderID) return p;
-        const etapaAnterior = p.etapaKanban || 'Orçamento';
-        if (novaEtapaNome === 'Pedido confirmado$$') {
-          void promoverClienteDePedido(supabase, tenant?.id || 'default', {
-            nome: p.nome,
-            email: p.email,
-            endereco: p.endereco,
-          });
-        }
-        if (novaEtapaNome === 'PIX ENVIADO' && etapaAnterior !== 'PIX ENVIADO' && p.email) {
-          const templatePix = mensagensDinamicas.find((m) => m.id === 'MSG-PIX-24H' && m.ativo);
-          const chavePix = p.pixChaveUnica?.trim() || '(chave PIX não informada)';
-          const corpoBase =
-            templatePix?.mensagem ||
-            'Olá {{nome}}, segue a sua chave PIX única para pagamento do pedido {{orderID}} no valor de R$ {{valorTotal}}: {{pixChaveUnica}}. Atenção: esta chave tem validade de 24 horas.';
-          const textoFinal = corpoBase
-            .replace(/\{\{nome\}\}/g, p.nome || 'Cliente')
-            .replace(/\{\{orderID\}\}/g, p.orderID)
-            .replace(/\{\{valorTotal\}\}/g, p.valorTotalGeral.toFixed(2))
-            .replace(/\{\{pixChaveUnica\}\}/g, chavePix);
-
-          void sendEmail({
-            to: p.email,
-            subject: `[Lembrei.Art] Chave PIX Única do Pedido ${p.orderID} (Validade 24h)`,
-            text: textoFinal,
-            html: `<p>${textoFinal.replace(/\n/g, '<br />')}</p>`,
-          }).then((res) => {
-            if (!res.success) {
-              console.error('[PIX ENVIADO] Falha ao enviar e-mail via Resend:', res.error);
-            } else {
-              console.log('[PIX ENVIADO] E-mail enviado com sucesso. ID:', res.id);
-            }
-          });
-        }
         const historicoAtual = p.historicoEvolucao || [
           { etapa: etapaAnterior, timestamp: p.timestamp, actor: 'system' },
         ];
@@ -670,6 +633,69 @@ export default function App() {
         };
       })
     );
+
+    const persistirEExecutarAcoes = async () => {
+      if (supabase) {
+        const { error } = await supabase
+          .from('kanban_orders')
+          .update({ etapa_kanban: novaEtapaNome, updated_at: agora })
+          .eq('order_id', orderID);
+        if (error) {
+          console.error('[KANBAN] Falha ao persistir etapa:', error.message);
+          return;
+        }
+        console.log(`[KANBAN] Persistência confirmada: ${orderID} -> ${novaEtapaNome}`);
+      }
+
+      if (!pedidoAtual) return;
+
+      if (novaEtapaNome === 'Pedido confirmado$$') {
+        void promoverClienteDePedido(supabase, tenant?.id || 'default', {
+          nome: pedidoAtual.nome,
+          email: pedidoAtual.email,
+          endereco: pedidoAtual.endereco,
+        });
+      }
+
+      if (novaEtapaNome === 'PIX ENVIADO' && etapaAnterior !== 'PIX ENVIADO' && pedidoAtual.email) {
+        if (pixEmailInFlightRef.current.has(orderID)) {
+          console.log(`[EMAIL] Evento duplicado ignorado para ${orderID}`);
+          return;
+        }
+        pixEmailInFlightRef.current.add(orderID);
+
+        const templatePix = mensagensDinamicas.find((m) => m.id === 'MSG-PIX-24H' && m.ativo);
+        const chavePix = pedidoAtual.pixChaveUnica?.trim() || '(chave PIX não informada)';
+        const corpoBase =
+          templatePix?.mensagem ||
+          'Olá {{nome}}, segue a sua chave PIX única para pagamento do pedido {{orderID}} no valor de R$ {{valorTotal}}: {{pixChaveUnica}}. Atenção: esta chave tem validade de 24 horas.';
+        const textoFinal = corpoBase
+          .replace(/\{\{nome\}\}/g, pedidoAtual.nome || 'Cliente')
+          .replace(/\{\{orderID\}\}/g, pedidoAtual.orderID)
+          .replace(/\{\{valorTotal\}\}/g, pedidoAtual.valorTotalGeral.toFixed(2))
+          .replace(/\{\{pixChaveUnica\}\}/g, chavePix);
+
+        console.log(`[EMAIL] Iniciando envio PIX ENVIADO para ${pedidoAtual.email} (${orderID})`);
+        const res = await sendEmail({
+          to: pedidoAtual.email,
+          subject: `[Lembrei.Art] Chave PIX Única do Pedido ${pedidoAtual.orderID} (Validade 24h)`,
+          text: textoFinal,
+          html: `<p>${textoFinal.replace(/\n/g, '<br />')}</p>`,
+        });
+
+        if (!res.success) {
+          pixEmailInFlightRef.current.delete(orderID);
+          console.error(
+            `[EMAIL] Falha ao enviar (${res.stage || 'unknown'}, status ${res.status || 'n/a'}):`,
+            res.error
+          );
+        } else {
+          console.log('[EMAIL] Envio confirmado pelo Resend. ID:', res.id);
+        }
+      }
+    };
+
+    void persistirEExecutarAcoes();
   };
 
   const handleAdicionarEtapaKanban = (nomeEtapa: string) => {
