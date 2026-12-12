@@ -605,10 +605,17 @@ export default function App() {
   const handleMoverPedidoEtapa = (orderID: string, novaEtapaNome: string) => {
     const agora = new Date().toISOString();
     const ator = userEmail || userRole || 'system';
-    void supabase
-      .from('kanban_orders')
-      .update({ etapa_kanban: novaEtapaNome, updated_at: agora })
-      .eq('order_id', orderID);
+    if (supabase) {
+      void supabase
+        .from('kanban_orders')
+        .update({ etapa_kanban: novaEtapaNome, updated_at: agora })
+        .eq('order_id', orderID)
+        .then(({ error }) => {
+          if (error) {
+            console.error('[Kanban] Erro ao salvar etapa_kanban no Supabase:', error);
+          }
+        });
+    }
     setPedidosRegistrados((prev) =>
       prev.map((p) => {
         if (p.orderID !== orderID) return p;
@@ -1056,6 +1063,7 @@ export default function App() {
                         ...p,
                         ...(datas.etapaDatas !== undefined ? { etapaDatas: datas.etapaDatas } : {}),
                         ...(datas.dataLivre !== undefined ? { dataLivre: datas.dataLivre } : {}),
+                        ...(datas.pixChaveUnica !== undefined ? { pixChaveUnica: datas.pixChaveUnica } : {}),
                         updatedAt: agora,
                         historicoEvolucao: [
                           ...historicoAtual,
@@ -1065,11 +1073,20 @@ export default function App() {
                     })
                   );
                   if (supabase) {
-                    const updates: Record<string, unknown> = {};
+                    const updates: Record<string, unknown> = { updated_at: agora };
                     if (datas.etapaDatas !== undefined) updates.etapa_datas = datas.etapaDatas;
                     if (datas.dataLivre !== undefined) updates.data_livre = datas.dataLivre || null;
-                    if (Object.keys(updates).length > 0) {
-                      void supabase.from('kanban_orders').update(updates).eq('order_id', orderID);
+                    if (datas.pixChaveUnica !== undefined) updates.pix_chave_unica = datas.pixChaveUnica || null;
+                    if (Object.keys(updates).length > 1) {
+                      void supabase
+                        .from('kanban_orders')
+                        .update(updates)
+                        .eq('order_id', orderID)
+                        .then(({ error }) => {
+                          if (error) {
+                            console.error('[Kanban] Erro ao salvar dados do pedido no Supabase:', error);
+                          }
+                        });
                     }
                   }
                 }}
