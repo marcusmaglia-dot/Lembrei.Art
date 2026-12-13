@@ -72,7 +72,9 @@ export default function App() {
   const userAvatarUrl = profile?.avatar_url ?? null;
 
   const isAdminLoginRoute =
-    typeof window !== 'undefined' && window.location.pathname.replace(/\/+$/, '') === '/admin';
+    typeof window !== 'undefined' &&
+    (window.location.pathname.replace(/\/+$/, '') === '/admin' ||
+      new URLSearchParams(window.location.search).get('admin') === '1');
   const [modalLoginAberto, setModalLoginAberto] = useState<boolean>(isAdminLoginRoute && !isAuthenticated);
 
   useEffect(() => {
