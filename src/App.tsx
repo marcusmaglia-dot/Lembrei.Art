@@ -749,26 +749,28 @@ export default function App() {
         }}
       />
 
-      {/* Desktop Layout: Barra Lateral Esquerda Colapsável + Conteúdo Principal */}
+      {/* Desktop Layout: Barra Lateral Esquerda Colapsável (apenas autenticado) + Conteúdo Principal */}
       <div className="flex-1 flex min-w-0">
-        <DesktopSidebar
-          isAuthenticated={isAuthenticated}
-          userRole={userRole}
-          userName={userName}
-          userEmail={userEmail}
-          abaAtiva={abaAdminAtiva}
-          viewMode={dashboardViewMode}
-          buscaGlobal={buscaGlobal}
-          onChangeBuscaGlobal={setBuscaGlobal}
-          onSelectAba={(aba) => setAbaAdminAtiva(aba)}
-          onSelectViewMode={(mode) => setDashboardViewMode(mode)}
-          onOpenInstaller={() => setModalInstaladorAberto(true)}
-          onOpenLogin={() => setModalLoginAberto(true)}
-          onSignOut={async () => {
-            await signOut();
-            setAbaAdminAtiva('dashboard');
-          }}
-        />
+        {isAuthenticated && (
+          <DesktopSidebar
+            isAuthenticated={isAuthenticated}
+            userRole={userRole}
+            userName={userName}
+            userEmail={userEmail}
+            abaAtiva={abaAdminAtiva}
+            viewMode={dashboardViewMode}
+            buscaGlobal={buscaGlobal}
+            onChangeBuscaGlobal={setBuscaGlobal}
+            onSelectAba={(aba) => setAbaAdminAtiva(aba)}
+            onSelectViewMode={(mode) => setDashboardViewMode(mode)}
+            onOpenInstaller={() => setModalInstaladorAberto(true)}
+            onOpenLogin={() => setModalLoginAberto(true)}
+            onSignOut={async () => {
+              await signOut();
+              setAbaAdminAtiva('dashboard');
+            }}
+          />
+        )}
         {/* Main Content Area */}
         <main className="flex-1 min-w-0 w-full p-0">
         {/* OAuth / Auth Error Banner */}
