@@ -68,6 +68,7 @@ export default function App() {
     signOut,
   } = useAuth();
   const userEmail = profile?.email ?? user?.email ?? '';
+  const isTestSandboxUser = userEmail.trim().toLowerCase() === 'espacolimitescomafeto@gmail.com';
   const userName = profile?.full_name ?? '';
   const userAvatarUrl = profile?.avatar_url ?? null;
 
@@ -213,7 +214,25 @@ export default function App() {
   };
 
   useEffect(() => {
+    if (!isAuthenticated || !isTestSandboxUser) return;
+    try {
+      localStorage.setItem('lembrei_sandbox_orders', JSON.stringify(pedidosRegistrados));
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [isAuthenticated, isTestSandboxUser, pedidosRegistrados]);
+
+  useEffect(() => {
     if (!isAuthenticated) return;
+    if (isTestSandboxUser) {
+      try {
+        const salvo = localStorage.getItem('lembrei_sandbox_orders');
+        setPedidosRegistrados(salvo ? (JSON.parse(salvo) as PedidoConfirmado[]) : []);
+      } catch {
+        setPedidosRegistrados([]);
+      }
+      return;
+    }
     let ativo = true;
     const carregarPedidosSupabase = async () => {
       try {
@@ -645,7 +664,7 @@ export default function App() {
     );
 
     const persistirEExecutarAcoes = async () => {
-      if (supabase) {
+      if (supabase && !isTestSandboxUser) {
         const { error } = await supabase
           .from('kanban_orders')
           .update({ etapa_kanban: novaEtapaNome, updated_at: agora })
@@ -773,6 +792,12 @@ export default function App() {
         )}
         {/* Main Content Area */}
         <main className="flex-1 min-w-0 w-full p-0">
+        {/* Sandbox Banner */}
+        {isAuthenticated && isTestSandboxUser && (
+          <div className="mb-4 px-4 py-2.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs sm:text-sm font-semibold flex items-center justify-between gap-3">
+            <span>🧪 AMBIENTE DE TESTES (SANDBOX): espacolimitescomafeto@gmail.com — alterações no Kanban não afetam o banco de dados de produção.</span>
+          </div>
+        )}
         {/* OAuth / Auth Error Banner */}
         {authError && (
           <div
@@ -1059,7 +1084,7 @@ export default function App() {
                 onDeletarPedido={async (orderID) => {
                   const pedidoBackup = pedidosRegistrados.find((p) => p.orderID === orderID);
                   setPedidosRegistrados((prev) => prev.filter((p) => p.orderID !== orderID));
-                  if (supabase) {
+                  if (supabase && !isTestSandboxUser) {
                     const { data, error } = await supabase
                       .from('kanban_orders')
                       .delete()
@@ -1089,7 +1114,7 @@ export default function App() {
                         : p
                     )
                   );
-                  if (supabase) {
+                  if (supabase && !isTestSandboxUser) {
                     const updates: Record<string, string | null> = {};
                     if (qual.cor !== undefined) updates.cor = qual.cor || null;
                     if (qual.emoji !== undefined) updates.emoji = qual.emoji || null;
@@ -1126,7 +1151,7 @@ export default function App() {
                       };
                     })
                   );
-                  if (supabase) {
+                  if (supabase && !isTestSandboxUser) {
                     const updates: Record<string, unknown> = { updated_at: agora };
                     if (datas.etapaDatas !== undefined) updates.etapa_datas = datas.etapaDatas;
                     if (datas.dataLivre !== undefined) updates.data_livre = datas.dataLivre || null;
