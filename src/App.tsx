@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigation } from './hooks/useNavigation';
 import { supabase } from './lib/supabase';
-import { sendEmail } from './services/emailService';
+import { buildPixEmailContent, sendEmail } from './services/emailService';
 import {
   LivroItem,
   ConfigParametros,
@@ -676,11 +676,12 @@ export default function App() {
           .replace(/\{\{pixChaveUnica\}\}/g, chavePix);
 
         console.log(`[EMAIL] Iniciando envio PIX ENVIADO para ${pedidoAtual.email} (${orderID})`);
+        const { html, text } = buildPixEmailContent(pedidoAtual, textoFinal);
         const res = await sendEmail({
           to: pedidoAtual.email,
           subject: `[Lembrei.Art] Chave PIX Única do Pedido ${pedidoAtual.orderID} (Validade 24h)`,
-          text: textoFinal,
-          html: `<p>${textoFinal.replace(/\n/g, '<br />')}</p>`,
+          text,
+          html,
         });
 
         if (!res.success) {
