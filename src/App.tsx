@@ -71,7 +71,15 @@ export default function App() {
   const userName = profile?.full_name ?? '';
   const userAvatarUrl = profile?.avatar_url ?? null;
 
-  const [modalLoginAberto, setModalLoginAberto] = useState<boolean>(false);
+  const isAdminLoginRoute =
+    typeof window !== 'undefined' && window.location.pathname.replace(/\/+$/, '') === '/admin';
+  const [modalLoginAberto, setModalLoginAberto] = useState<boolean>(isAdminLoginRoute && !isAuthenticated);
+
+  useEffect(() => {
+    if (isAdminLoginRoute && !isAuthenticated) {
+      setModalLoginAberto(true);
+    }
+  }, [isAdminLoginRoute, isAuthenticated]);
   const { abaAdminAtiva, setAbaAdminAtiva } = useNavigation('dashboard');
   const [dashboardViewMode, setDashboardViewMode] = useState<'kanban' | 'calendario' | 'financeiro' | 'listas'>('kanban');
   const [buscaGlobal, setBuscaGlobal] = useState('');
