@@ -69,6 +69,10 @@ export default function App() {
   } = useAuth();
   const userEmail = profile?.email ?? user?.email ?? '';
   const isTestSandboxUser = userEmail.trim().toLowerCase() === 'espacolimitescomafeto@gmail.com';
+  const isClientSandboxRoute =
+    typeof window !== 'undefined' &&
+    (window.location.pathname.replace(/\/+$/, '') === '/calculadora-testes' ||
+      new URLSearchParams(window.location.search).get('calculadora-testes') === '1');
   const userName = profile?.full_name ?? '';
   const userAvatarUrl = profile?.avatar_url ?? null;
 
@@ -191,6 +195,17 @@ export default function App() {
   });
 
   const persistirPedidoSupabase = async (pedido: PedidoConfirmado) => {
+    if (isTestSandboxUser || isClientSandboxRoute) {
+      try {
+        const salvo = localStorage.getItem('lembrei_sandbox_orders');
+        const atuais: PedidoConfirmado[] = salvo ? (JSON.parse(salvo) as PedidoConfirmado[]) : [];
+        const filtrados = atuais.filter((p) => p.orderID !== pedido.orderID);
+        localStorage.setItem('lembrei_sandbox_orders', JSON.stringify([pedido, ...filtrados]));
+      } catch {
+        // ignore storage errors
+      }
+      return;
+    }
     try {
       await supabase.rpc('upsert_kanban_order_public', {
         p_order_id: pedido.orderID,
@@ -792,10 +807,16 @@ export default function App() {
         )}
         {/* Main Content Area */}
         <main className="flex-1 min-w-0 w-full p-0">
-        {/* Sandbox Banner */}
+        {/* Sandbox Banner (Admin) */}
         {isAuthenticated && isTestSandboxUser && (
           <div className="mb-4 px-4 py-2.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs sm:text-sm font-semibold flex items-center justify-between gap-3">
             <span>🧪 AMBIENTE DE TESTES (SANDBOX): espacolimitescomafeto@gmail.com — alterações no Kanban não afetam o banco de dados de produção.</span>
+          </div>
+        )}
+        {/* Sandbox Banner (Visão do Cliente) */}
+        {isClientSandboxRoute && (
+          <div className="mb-4 px-4 py-2.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs sm:text-sm font-semibold flex items-center justify-between gap-3">
+            <span>🧪 AMBIENTE DE TESTES (VISÃO DO CLIENTE): pedidos simulados aqui não são gravados no banco de dados de produção.</span>
           </div>
         )}
         {/* OAuth / Auth Error Banner */}
