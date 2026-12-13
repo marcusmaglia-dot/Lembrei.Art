@@ -35,6 +35,10 @@
   ],
   "rewrites": [
     {
+      "source": "/admin",
+      "destination": "/index.html"
+    },
+    {
       "source": "/policy",
       "destination": "/policy.html"
     },
