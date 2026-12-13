@@ -1056,10 +1056,25 @@ export default function App() {
                 pedidos={pedidosRegistrados}
                 etapas={etapasKanban}
                 onMoverPedidoEtapa={handleMoverPedidoEtapa}
-                onDeletarPedido={(orderID) => {
+                onDeletarPedido={async (orderID) => {
+                  const pedidoBackup = pedidosRegistrados.find((p) => p.orderID === orderID);
                   setPedidosRegistrados((prev) => prev.filter((p) => p.orderID !== orderID));
                   if (supabase) {
-                    void supabase.from('kanban_orders').delete().eq('order_id', orderID);
+                    const { data, error } = await supabase
+                      .from('kanban_orders')
+                      .delete()
+                      .eq('order_id', orderID)
+                      .select('order_id');
+
+                    if (error || !data || data.length === 0) {
+                      console.error('[KANBAN] Falha ao deletar pedido no Supabase:', error || 'Nenhuma linha removida (verifique sessão/RLS).');
+                      if (pedidoBackup) {
+                        setPedidosRegistrados((prev) => [pedidoBackup, ...prev]);
+                      }
+                      alert('Não foi possível excluir o pedido no banco de dados. Verifique sua conexão ou sessão de administrador.');
+                    } else {
+                      console.log(`[KANBAN] Pedido excluído do Supabase: ${orderID}`);
+                    }
                   }
                 }}
                 onQualificarPedido={(orderID, qual) => {
