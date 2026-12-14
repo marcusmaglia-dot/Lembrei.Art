@@ -5,7 +5,6 @@ import {
   MessageSquare,
   SlidersHorizontal,
   Sparkles,
-  Download,
   Settings,
   Users,
   User as UserIcon,
@@ -30,7 +29,6 @@ interface DesktopSidebarProps {
   onSelectAba: (aba: string) => void;
   onSelectViewMode?: (mode: 'kanban' | 'calendario' | 'financeiro' | 'listas') => void;
   onOpenUpsell?: () => void;
-  onOpenInstaller?: () => void;
   onOpenLogin: () => void;
   onSignOut: () => void;
 }
@@ -47,7 +45,6 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
   onSelectAba,
   onSelectViewMode,
   onOpenUpsell,
-  onOpenInstaller,
   onOpenLogin,
   onSignOut,
 }) => {
@@ -173,17 +170,6 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
           </button>
         )}
 
-        {isStaff && onOpenInstaller && (
-          <button
-            type="button"
-            onClick={onOpenInstaller}
-            title={!expanded ? 'Instalador Drive' : undefined}
-            className="w-full flex items-center gap-3 px-2.5 py-2.5 rounded-xl text-xs font-bold text-indigo-300 hover:bg-indigo-600/20 hover:text-white transition-colors cursor-pointer"
-          >
-            <Download className="w-4 h-4 shrink-0" />
-            {expanded && <span className="truncate">Instalador Drive</span>}
-          </button>
-        )}
       </div>
 
       {/* Rodapé Fixo: Configurações + Perfil/Login */}

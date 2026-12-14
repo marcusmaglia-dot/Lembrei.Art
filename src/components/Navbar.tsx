@@ -1,6 +1,5 @@
 import React from 'react';
 import {
-  HardDriveDownload,
   SlidersHorizontal,
   ShoppingBag,
   Sparkles,
@@ -28,7 +27,6 @@ interface NavbarProps {
   authLoading?: boolean;
   abaAdminAtiva?: string;
   onSelectAbaAdmin?: (aba: string) => void;
-  onAbrirInstalador: () => void;
   onAbrirParametros: () => void;
   onAbrirCheckout: () => void;
   onLoginClick?: () => void;
@@ -49,7 +47,6 @@ export const Navbar: React.FC<NavbarProps> = ({
   authLoading = false,
   abaAdminAtiva = 'dashboard',
   onSelectAbaAdmin,
-  onAbrirInstalador,
   onAbrirParametros,
   onAbrirCheckout,
   onLoginClick,
@@ -88,9 +85,8 @@ export const Navbar: React.FC<NavbarProps> = ({
           <nav className="hidden md:flex items-center gap-1 bg-slate-800/80 p-1 rounded-lg border border-slate-700">
             <button
               onClick={() => onSelectAbaAdmin('dashboard')}
-              className={`px-3 py-1 rounded text-xs font-bold flex items-center gap-1.5 transition-colors ${
-                abaAdminAtiva === 'dashboard' ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:text-white'
-              }`}
+              className={`px-3 py-1 rounded text-xs font-bold flex items-center gap-1.5 transition-colors ${abaAdminAtiva === 'dashboard' ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:text-white'
+                }`}
             >
               <LayoutDashboard className="w-3.5 h-3.5" />
               <span>Dashboard / Kanban</span>
@@ -98,9 +94,8 @@ export const Navbar: React.FC<NavbarProps> = ({
 
             <button
               onClick={() => onSelectAbaAdmin('cupons')}
-              className={`px-3 py-1 rounded text-xs font-bold flex items-center gap-1.5 transition-colors ${
-                abaAdminAtiva === 'cupons' ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:text-white'
-              }`}
+              className={`px-3 py-1 rounded text-xs font-bold flex items-center gap-1.5 transition-colors ${abaAdminAtiva === 'cupons' ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:text-white'
+                }`}
             >
               <Ticket className="w-3.5 h-3.5" />
               <span>Cupons</span>
@@ -108,9 +103,8 @@ export const Navbar: React.FC<NavbarProps> = ({
 
             <button
               onClick={() => onSelectAbaAdmin('mensagens')}
-              className={`px-3 py-1 rounded text-xs font-bold flex items-center gap-1.5 transition-colors ${
-                abaAdminAtiva === 'mensagens' ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:text-white'
-              }`}
+              className={`px-3 py-1 rounded text-xs font-bold flex items-center gap-1.5 transition-colors ${abaAdminAtiva === 'mensagens' ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:text-white'
+                }`}
             >
               <MessageSquare className="w-3.5 h-3.5" />
               <span>Mensagens</span>
@@ -119,9 +113,8 @@ export const Navbar: React.FC<NavbarProps> = ({
             {userRole === 'ADMIN' || userRole === 'SUPER USER' ? (
               <button
                 onClick={() => onSelectAbaAdmin('config')}
-                className={`px-3 py-1 rounded text-xs font-bold flex items-center gap-1.5 transition-colors ${
-                  abaAdminAtiva === 'config' ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:text-white'
-                }`}
+                className={`px-3 py-1 rounded text-xs font-bold flex items-center gap-1.5 transition-colors ${abaAdminAtiva === 'config' ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:text-white'
+                  }`}
               >
                 <Settings className="w-3.5 h-3.5" />
                 <span>Configurações</span>
@@ -131,9 +124,8 @@ export const Navbar: React.FC<NavbarProps> = ({
             {userRole === 'ADMIN' || userRole === 'SUPER USER' ? (
               <button
                 onClick={() => onSelectAbaAdmin('notificacoes')}
-                className={`px-3 py-1 rounded text-xs font-bold flex items-center gap-1.5 transition-colors ${
-                  abaAdminAtiva === 'notificacoes' ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:text-white'
-                }`}
+                className={`px-3 py-1 rounded text-xs font-bold flex items-center gap-1.5 transition-colors ${abaAdminAtiva === 'notificacoes' ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:text-white'
+                  }`}
               >
                 <BellRing className="w-3.5 h-3.5" />
                 <span>Notificações</span>
@@ -177,19 +169,6 @@ export const Navbar: React.FC<NavbarProps> = ({
             >
               <SlidersHorizontal className="w-3.5 h-3.5 text-slate-400" />
               <span className="hidden sm:inline">Regras</span>
-            </button>
-          )}
-
-          {/* Installer Button - Restrito exclusivamente ao SUPER USER na área administrativa */}
-          {!isCliente && userRole === 'SUPER USER' && (
-            <button
-              id="btn-nav-instalador"
-              onClick={onAbrirInstalador}
-              className="flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-500 px-3 sm:px-4 py-1.5 rounded text-xs sm:text-sm font-medium text-white transition-colors shadow-xs"
-              title="Instalador do Google Drive e Subdomínio"
-            >
-              <HardDriveDownload className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-              <span>Instalador Drive</span>
             </button>
           )}
 

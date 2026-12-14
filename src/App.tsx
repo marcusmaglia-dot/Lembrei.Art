@@ -23,7 +23,6 @@ import { BookCard } from './components/BookCard';
 import { UpsellBanner } from './components/UpsellBanner';
 import { CuradoriaModal } from './components/CuradoriaModal';
 import { CheckoutModal } from './components/CheckoutModal';
-import { InstallerModal } from './components/InstallerModal';
 import { ParametersModal } from './components/ParametersModal';
 import { LoginModal } from './components/LoginModal';
 import { SettingsPage } from './components/SettingsPage';
@@ -337,7 +336,6 @@ export default function App() {
   // Modals
   const [modalCuradoriaAberto, setModalCuradoriaAberto] = useState(false);
   const [modalCheckoutAberto, setModalCheckoutAberto] = useState(false);
-  const [modalInstaladorAberto, setModalInstaladorAberto] = useState(false);
   const [modalParametrosAberto, setModalParametrosAberto] = useState(false);
 
   const [curadoriaLivroIds, setCuradoriaLivroIds] = useState<number[]>([]);
@@ -367,16 +365,12 @@ export default function App() {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const sub = params.get('subdomain');
-    const isInstall = params.get('install');
     const accessMode = params.get('access');
 
     if (sub) {
       setSubdominio(sub);
     } else if (tenant?.subdomain) {
       setSubdominio(tenant.subdomain);
-    }
-    if (isInstall === 'true' && userRole === 'SUPER USER') {
-      setModalInstaladorAberto(true);
     }
     if (!authLoading && !isAuthenticated && (accessMode === 'admin' || accessMode === 'restricted' || accessMode === 'user')) {
       setModalLoginAberto(true);
@@ -773,7 +767,6 @@ export default function App() {
         authLoading={authLoading}
         abaAdminAtiva={abaAdminAtiva}
         onSelectAbaAdmin={(aba) => setAbaAdminAtiva(aba)}
-        onAbrirInstalador={() => setModalInstaladorAberto(true)}
         onAbrirParametros={() => setModalParametrosAberto(true)}
         onAbrirCheckout={iniciarCheckout}
         onLoginClick={() => setModalLoginAberto(true)}
@@ -797,7 +790,6 @@ export default function App() {
             onChangeBuscaGlobal={setBuscaGlobal}
             onSelectAba={(aba) => setAbaAdminAtiva(aba)}
             onSelectViewMode={(mode) => setDashboardViewMode(mode)}
-            onOpenInstaller={() => setModalInstaladorAberto(true)}
             onOpenLogin={() => setModalLoginAberto(true)}
             onSignOut={async () => {
               await signOut();
@@ -1356,17 +1348,6 @@ export default function App() {
         onEmailChange={handleEmailInseridoParaCarrinho}
         onFechar={() => setModalCheckoutAberto(false)}
         onPedidoConcluido={handlePedidoConcluido}
-      />
-
-      <InstallerModal
-        isOpen={modalInstaladorAberto}
-        subdominio={subdominio}
-        appsScriptUrl={appsScriptUrl}
-        onSalvarConfig={(novoSub, novaUrl) => {
-          setSubdominio(novoSub);
-          setAppsScriptUrl(novaUrl);
-        }}
-        onFechar={() => setModalInstaladorAberto(false)}
       />
 
       <ParametersModal
