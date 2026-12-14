@@ -208,18 +208,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             </button>
           )}
 
-          {/* Google OAuth Login / Session Controls */}
-          {!authLoading && !isAuthenticated && onLoginClick && (
-            <button
-              id="btn-nav-google-login"
-              type="button"
-              onClick={onLoginClick}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-100 transition-colors cursor-pointer"
-            >
-              <LogIn className="w-3.5 h-3.5 text-indigo-400" />
-              <span>Entrar com Google</span>
-            </button>
-          )}
+          {/* Sessão autenticada (login restrito à rota /admin) */}
 
           {isAuthenticated && (
             <div className="flex items-center gap-2">
